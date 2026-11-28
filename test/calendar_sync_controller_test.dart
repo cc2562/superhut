@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:superhut/home/coursetable/schedule/custom_schedule_event.dart';
+import 'package:superhut/pages/ExamSchedule/exam_schedule_model.dart';
 import 'package:superhut/utils/course/calendar/calendar_gateway.dart';
 import 'package:superhut/utils/course/calendar/calendar_sync_controller.dart';
 import 'package:superhut/utils/course/coursemain.dart';
@@ -22,6 +23,8 @@ void main() {
   late InMemoryCalendarGateway gateway;
   late Map<String, List<Course>> courseData;
   late List<CustomScheduleEvent> schedules;
+  late List<ExamScheduleItem> cachedExams;
+  late List<ExamScheduleItem>? refreshedExams;
   late CalendarSyncController controller;
 
   Map<String, List<Course>> baseCourseData() => <String, List<Course>>{
@@ -34,10 +37,14 @@ void main() {
     gateway = InMemoryCalendarGateway();
     courseData = baseCourseData();
     schedules = <CustomScheduleEvent>[];
+    cachedExams = <ExamScheduleItem>[];
+    refreshedExams = null;
     controller = CalendarSyncController(
       gateway: gateway,
       courseLoader: () async => courseData,
       scheduleProvider: () => schedules,
+      examLoader: () async => cachedExams,
+      examRefresher: () async => refreshedExams,
     );
     await controller.load();
   });
@@ -212,5 +219,47 @@ void main() {
 
     expect(controller.syncedCount, 0);
     expect(gateway.calendars.values.single, isEmpty);
+  });
+
+  test('开启同步时拉取考试并写入，关闭考试同步仅删除考试事件', () async {
+    refreshedExams = const <ExamScheduleItem>[
+      ExamScheduleItem(
+        courseName: '高等数学',
+        examinationPlace: '公共楼 101',
+        time: '2025-06-20 08:30-10:30',
+        courseNumber: 'MATH101',
+      ),
+    ];
+
+    await controller.setEnabled(true);
+    expect(controller.syncedCount, 3);
+    expect(gateway.calendars.values.single, hasLength(3));
+
+    await controller.setSyncExams(false);
+    expect(controller.syncExams, isFalse);
+    expect(gateway.deletedEventIds, hasLength(1));
+    expect(controller.syncedCount, 2);
+  });
+
+  test('刷新考试失败时降级使用本地缓存，且修改考试提醒只更新考试事件', () async {
+    cachedExams = const <ExamScheduleItem>[
+      ExamScheduleItem(
+        courseName: '大学物理',
+        examinationPlace: '公共楼 202',
+        time: '2025-06-21 14:00-16:00',
+        courseNumber: 'PHYS101',
+      ),
+    ];
+    refreshedExams = null;
+
+    await controller.setEnabled(true);
+    expect(controller.syncedCount, 3);
+    final int writesBefore = gateway.writeCalls;
+
+    await controller.setExamReminderMinutes(120);
+    expect(controller.examReminderMinutes, 120);
+    expect(gateway.writeCalls, writesBefore + 1);
+    expect(gateway.deletedEventIds, isEmpty);
+    expect(controller.syncedCount, 3);
   });
 }

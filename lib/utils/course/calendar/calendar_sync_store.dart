@@ -11,6 +11,8 @@ class CalendarSyncSettings {
   const CalendarSyncSettings({
     this.enabled = false,
     this.reminderMinutes = CalendarSyncStore.defaultReminderMinutes,
+    this.syncExams = true,
+    this.examReminderMinutes = CalendarSyncStore.defaultExamReminderMinutes,
     this.calendarId,
     this.lastSyncAtMillis,
     this.records = const <String, CalendarSyncRecord>{},
@@ -18,6 +20,8 @@ class CalendarSyncSettings {
 
   final bool enabled;
   final int reminderMinutes;
+  final bool syncExams;
+  final int examReminderMinutes;
   final String? calendarId;
   final int? lastSyncAtMillis;
 
@@ -29,6 +33,8 @@ class CalendarSyncSettings {
   CalendarSyncSettings copyWith({
     bool? enabled,
     int? reminderMinutes,
+    bool? syncExams,
+    int? examReminderMinutes,
     Object? calendarId = _unset,
     Object? lastSyncAtMillis = _unset,
     Map<String, CalendarSyncRecord>? records,
@@ -36,6 +42,8 @@ class CalendarSyncSettings {
     return CalendarSyncSettings(
       enabled: enabled ?? this.enabled,
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
+      syncExams: syncExams ?? this.syncExams,
+      examReminderMinutes: examReminderMinutes ?? this.examReminderMinutes,
       calendarId:
           identical(calendarId, _unset)
               ? this.calendarId
@@ -66,8 +74,15 @@ class CalendarSyncStore {
   /// 可选提醒时间（分钟）；0 表示不提醒。
   static const List<int> reminderOptions = <int>[0, 5, 10, 15, 30, 60];
 
+  static const int defaultExamReminderMinutes = 60;
+
+  /// 考试可选提醒时间（分钟）；0 表示不提醒。
+  static const List<int> examReminderOptions = <int>[0, 15, 30, 60, 120, 1440];
+
   static const String _enabledKey = 'calendarSync.enabled';
   static const String _reminderKey = 'calendarSync.reminderMinutes';
+  static const String _syncExamsKey = 'calendarSync.syncExams';
+  static const String _examReminderKey = 'calendarSync.examReminderMinutes';
   static const String _calendarIdKey = 'calendarSync.calendarId';
   static const String _lastSyncKey = 'calendarSync.lastSyncAt';
   static const String _recordsKey = 'calendarSync.records';
@@ -75,11 +90,17 @@ class CalendarSyncStore {
   Future<CalendarSyncSettings> load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final int reminder = prefs.getInt(_reminderKey) ?? defaultReminderMinutes;
+    final int examReminder =
+        prefs.getInt(_examReminderKey) ?? defaultExamReminderMinutes;
     return CalendarSyncSettings(
       enabled: prefs.getBool(_enabledKey) ?? false,
       reminderMinutes: reminderOptions.contains(reminder)
           ? reminder
           : defaultReminderMinutes,
+      syncExams: prefs.getBool(_syncExamsKey) ?? true,
+      examReminderMinutes: examReminderOptions.contains(examReminder)
+          ? examReminder
+          : defaultExamReminderMinutes,
       calendarId: prefs.getString(_calendarIdKey),
       lastSyncAtMillis: prefs.getInt(_lastSyncKey),
       records: _decodeRecords(prefs.getString(_recordsKey)),
@@ -94,6 +115,16 @@ class CalendarSyncStore {
   Future<void> saveReminderMinutes(int minutes) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_reminderKey, minutes);
+  }
+
+  Future<void> saveSyncExams(bool syncExams) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_syncExamsKey, syncExams);
+  }
+
+  Future<void> saveExamReminderMinutes(int minutes) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_examReminderKey, minutes);
   }
 
   Future<void> saveCalendarId(String? calendarId) async {

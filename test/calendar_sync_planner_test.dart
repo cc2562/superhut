@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:superhut/home/coursetable/schedule/custom_schedule_event.dart';
+import 'package:superhut/pages/ExamSchedule/exam_schedule_model.dart';
 import 'package:superhut/utils/course/calendar/calendar_event_planner.dart';
 import 'package:superhut/utils/course/coursemain.dart';
 
@@ -187,6 +188,91 @@ void main() {
 
       expect(fingerprint(10), isNot(fingerprint(15)));
       expect(fingerprint(10), fingerprint(10));
+    });
+  });
+
+  group('考试安排解析与事件生成', () {
+    test('支持标准区间与波浪号等时间格式', () {
+      const ExamScheduleItem dash = ExamScheduleItem(
+        courseName: '高等数学',
+        time: '2026-01-12 08:30-10:30',
+      );
+      final range1 = dash.parseTimeRange();
+      expect(range1, isNotNull);
+      expect(range1!.start, DateTime(2026, 1, 12, 8, 30));
+      expect(range1.end, DateTime(2026, 1, 12, 10, 30));
+
+      const ExamScheduleItem tilde = ExamScheduleItem(
+        courseName: '大学物理',
+        time: '2026-01-13 14:00～16:00',
+      );
+      final range2 = tilde.parseTimeRange();
+      expect(range2, isNotNull);
+      expect(range2!.start, DateTime(2026, 1, 13, 14, 0));
+      expect(range2.end, DateTime(2026, 1, 13, 16, 0));
+    });
+
+    test('仅含开始时间或仅含日期时按默认时长兜底，无效日期返回 null', () {
+      const ExamScheduleItem startOnly = ExamScheduleItem(
+        courseName: '线性代数',
+        time: '2026-01-14 09:00',
+      );
+      final range1 = startOnly.parseTimeRange();
+      expect(range1, isNotNull);
+      expect(range1!.start, DateTime(2026, 1, 14, 9, 0));
+      expect(range1.end, DateTime(2026, 1, 14, 11, 0));
+
+      const ExamScheduleItem dateOnly = ExamScheduleItem(
+        courseName: '概率论',
+        time: '2026-01-15',
+      );
+      final range2 = dateOnly.parseTimeRange();
+      expect(range2, isNotNull);
+      expect(range2!.start, DateTime(2026, 1, 15, 9, 0));
+      expect(range2.end, DateTime(2026, 1, 15, 11, 0));
+
+      const ExamScheduleItem invalid = ExamScheduleItem(
+        courseName: '无效考试',
+        time: '待定',
+      );
+      expect(invalid.parseTimeRange(), isNull);
+    });
+
+    test('考试事件带 [考试] 前缀与独立提醒，关闭 syncExams 时不生成', () {
+      const ExamScheduleItem exam = ExamScheduleItem(
+        courseName: '高等数学',
+        examinationPlace: '公共楼 101',
+        time: '2026-01-12 08:30-10:30',
+        courseNumber: 'MATH101',
+      );
+
+      final List<PlannedCalendarEvent> enabledEvents = buildDesiredCalendarEvents(
+        courseData: const <String, List<Course>>{},
+        schedules: const <CustomScheduleEvent>[],
+        reminderMinutes: 10,
+        exams: const <ExamScheduleItem>[exam],
+        syncExams: true,
+        examReminderMinutes: 60,
+      );
+
+      expect(enabledEvents, hasLength(1));
+      final PlannedCalendarEvent event = enabledEvents.single;
+      expect(event.key, 'exam|MATH101|高等数学|2026-01-12 08:30-10:30|0');
+      expect(event.title, '[考试] 高等数学');
+      expect(event.location, '公共楼 101');
+      expect(event.description, contains('课程编号：MATH101'));
+      expect(event.reminderMinutes, 60);
+
+      final List<PlannedCalendarEvent> disabledEvents =
+          buildDesiredCalendarEvents(
+            courseData: const <String, List<Course>>{},
+            schedules: const <CustomScheduleEvent>[],
+            reminderMinutes: 10,
+            exams: const <ExamScheduleItem>[exam],
+            syncExams: false,
+            examReminderMinutes: 60,
+          );
+      expect(disabledEvents, isEmpty);
     });
   });
 }
