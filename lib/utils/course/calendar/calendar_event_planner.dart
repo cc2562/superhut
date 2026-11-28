@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../home/coursetable/schedule/custom_schedule_event.dart';
+import '../../../pages/ExamSchedule/exam_schedule_model.dart';
 import '../class_time_table.dart';
 import '../coursemain.dart';
 import 'calendar_gateway.dart';
@@ -164,15 +165,19 @@ CalendarSyncPlan planCalendarSync({
   );
 }
 
-/// 把课表与自定义日程展开成期望事件集。
+/// 把课表、自定义日程与考试安排展开成期望事件集。
 ///
 /// [courseData] 的 key 是 `yyyy-MM-dd`，与 `course_data.json` 一致；
-/// 自定义日程按自身重复规则展开，范围截止到学期末或它自己的结束日期。
+/// 自定义日程按自身重复规则展开，范围截止到学期末或它自己的结束日期；
+/// 考试安排在 [syncExams] 为真时展开，标题统一加 `[考试] ` 前缀。
 List<PlannedCalendarEvent> buildDesiredCalendarEvents({
   required Map<String, List<Course>> courseData,
   required List<CustomScheduleEvent> schedules,
   required int reminderMinutes,
   String? firstDay,
+  List<ExamScheduleItem> exams = const <ExamScheduleItem>[],
+  bool syncExams = true,
+  int examReminderMinutes = 60,
 }) {
   final List<PlannedCalendarEvent> events = <PlannedCalendarEvent>[];
   final List<String> dateKeys = courseData.keys.toList()..sort();
@@ -245,6 +250,36 @@ List<PlannedCalendarEvent> buildDesiredCalendarEvents({
           startMillis: start.millisecondsSinceEpoch,
           endMillis: end.millisecondsSinceEpoch,
           reminderMinutes: reminderMinutes,
+        ),
+      );
+    }
+  }
+
+  if (syncExams) {
+    final Map<String, int> examDuplicateCounter = <String, int>{};
+    for (final ExamScheduleItem exam in exams) {
+      final ({DateTime start, DateTime end})? range = exam.parseTimeRange();
+      if (range == null) continue;
+
+      final String baseKey =
+          'exam|${exam.courseNumber}|${exam.courseName}|${exam.time}';
+      final int index = examDuplicateCounter[baseKey] ?? 0;
+      examDuplicateCounter[baseKey] = index + 1;
+
+      final String description = <String>[
+        if (exam.courseNumber.isNotEmpty) '课程编号：${exam.courseNumber}',
+        if (exam.time.isNotEmpty) '考试时间：${exam.time}',
+      ].join('\n');
+
+      events.add(
+        _buildEvent(
+          key: '$baseKey|$index',
+          title: '[考试] ${exam.courseName}',
+          location: exam.examinationPlace,
+          description: description,
+          startMillis: range.start.millisecondsSinceEpoch,
+          endMillis: range.end.millisecondsSinceEpoch,
+          reminderMinutes: examReminderMinutes,
         ),
       );
     }

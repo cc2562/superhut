@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:superhut/pages/ExamSchedule/exam_schedule_model.dart';
 import 'package:superhut/pages/settings/calendar_sync_page.dart';
 import 'package:superhut/utils/course/calendar/calendar_gateway.dart';
 import 'package:superhut/utils/course/calendar/calendar_sync_controller.dart';
@@ -41,6 +42,8 @@ void main() {
         gateway: gateway,
         courseLoader: () async => const <String, List<Course>>{},
         scheduleProvider: () => const <Never>[],
+        examLoader: () async => const <ExamScheduleItem>[],
+        examRefresher: () async => const <ExamScheduleItem>[],
       ),
     );
   });
@@ -64,7 +67,9 @@ void main() {
 
       expect(find.text('日历同步'), findsOneWidget);
       expect(find.text('同步到系统日历'), findsOneWidget);
-      expect(find.text('日历提醒'), findsOneWidget);
+      expect(find.text('同步考试安排'), findsOneWidget);
+      expect(find.text('课程与日程提醒'), findsOneWidget);
+      expect(find.text('考试提醒'), findsOneWidget);
       expect(find.text('目标日历'), findsOneWidget);
       expect(find.text('立即同步'), findsOneWidget);
       // 未开启时按钮不可用。
@@ -79,7 +84,7 @@ void main() {
     await _asAndroid(() async {
       await _pumpPage(tester);
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(Switch).first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

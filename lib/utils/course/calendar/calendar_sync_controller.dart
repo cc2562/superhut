@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../home/coursetable/schedule/custom_schedule_controller.dart';
 import '../../../home/coursetable/schedule/custom_schedule_event.dart';
+import '../../../pages/ExamSchedule/exam_schedule_bridge.dart';
+import '../../../pages/ExamSchedule/exam_schedule_model.dart';
+import '../../../pages/ExamSchedule/exam_schedule_store.dart';
 import '../coursemain.dart';
 import 'calendar_event_planner.dart';
 import 'calendar_gateway.dart';
@@ -22,10 +25,14 @@ class CalendarSyncController extends GetxController {
     CalendarSyncStore? store,
     Future<Map<String, List<Course>>> Function()? courseLoader,
     List<CustomScheduleEvent> Function()? scheduleProvider,
+    Future<List<ExamScheduleItem>> Function()? examLoader,
+    Future<List<ExamScheduleItem>?> Function()? examRefresher,
   }) : _gateway = gateway ?? const MethodChannelCalendarGateway(),
        _store = store ?? const CalendarSyncStore(),
        _courseLoader = courseLoader ?? loadClassFromLocal,
-       _scheduleProvider = scheduleProvider;
+       _scheduleProvider = scheduleProvider,
+       _examLoader = examLoader ?? (() => ExamScheduleStore().load()),
+       _examRefresher = examRefresher ?? (() => fetchAndCacheExamSchedules());
 
   final CalendarGateway _gateway;
   final CalendarSyncStore _store;
@@ -35,6 +42,12 @@ class CalendarSyncController extends GetxController {
 
   /// 自定义日程来源；测试可注入，默认读 GetX 控制器。
   final List<CustomScheduleEvent> Function()? _scheduleProvider;
+
+  /// 本地考试安排缓存来源；测试可注入，默认读 `exam_schedules.json`。
+  final Future<List<ExamScheduleItem>> Function() _examLoader;
+
+  /// 远端考试安排刷新器；测试可注入，默认请求教务并写入缓存。
+  final Future<List<ExamScheduleItem>?> Function() _examRefresher;
 
   /// 单次通道调用的条数上限：一次写 200 条会让主线程等太久。
   static const int batchSize = 50;
@@ -52,10 +65,13 @@ class CalendarSyncController extends GetxController {
 
   Timer? _debounce;
   bool _rerunRequested = false;
+  bool _rerunRefreshExams = false;
 
   bool get isSupported => _gateway.isSupported;
   bool get enabled => settings.value.enabled;
   int get reminderMinutes => settings.value.reminderMinutes;
+  bool get syncExams => settings.value.syncExams;
+  int get examReminderMinutes => settings.value.examReminderMinutes;
   int get syncedCount => settings.value.syncedCount;
   DateTime? get lastSyncAt {
     final int? millis = settings.value.lastSyncAtMillis;
@@ -94,7 +110,7 @@ class CalendarSyncController extends GetxController {
     await _store.saveEnabled(true);
     settings.value = settings.value.copyWith(enabled: true);
     lastError.value = '';
-    await syncNow();
+    await syncNow(refreshExams: syncExams);
     return true;
   }
 
@@ -103,6 +119,18 @@ class CalendarSyncController extends GetxController {
     settings.value = settings.value.copyWith(reminderMinutes: minutes);
     // 提醒时间参与指纹：改完要重新写一遍事件才能生效。
     if (enabled) await syncNow();
+  }
+
+  Future<void> setSyncExams(bool value) async {
+    await _store.saveSyncExams(value);
+    settings.value = settings.value.copyWith(syncExams: value);
+    if (enabled) await syncNow(refreshExams: value);
+  }
+
+  Future<void> setExamReminderMinutes(int minutes) async {
+    await _store.saveExamReminderMinutes(minutes);
+    settings.value = settings.value.copyWith(examReminderMinutes: minutes);
+    if (enabled && syncExams) await syncNow();
   }
 
   /// 日程增删改后调用：800ms 内的多次变化合并成一次同步。
@@ -121,17 +149,21 @@ class CalendarSyncController extends GetxController {
   }
 
   /// 立即同步；并发调用会合并成「跑完再跑一次」。
-  Future<void> syncNow() async {
+  ///
+  /// [refreshExams] 为真且已开启考试同步时，会尝试拉取一次最新考试安排；
+  /// 拉取失败自动回退本地缓存，不阻塞课表同步。
+  Future<void> syncNow({bool refreshExams = false}) async {
     if (!isSupported || !enabled) return;
     if (syncing.value) {
       _rerunRequested = true;
+      _rerunRefreshExams = _rerunRefreshExams || refreshExams;
       return;
     }
 
     syncing.value = true;
     progress.value = 0;
     try {
-      await _syncOnce();
+      await _syncOnce(refreshExams: refreshExams);
     } catch (error, stackTrace) {
       lastError.value = '同步失败：$error';
       debugPrint('日历同步失败: $error');
@@ -141,8 +173,10 @@ class CalendarSyncController extends GetxController {
     }
 
     if (_rerunRequested) {
+      final bool nextRefreshExams = _rerunRefreshExams;
       _rerunRequested = false;
-      await syncNow();
+      _rerunRefreshExams = false;
+      await syncNow(refreshExams: nextRefreshExams);
     }
   }
 
@@ -196,7 +230,7 @@ class CalendarSyncController extends GetxController {
     progress.value = 0;
   }
 
-  Future<void> _syncOnce() async {
+  Future<void> _syncOnce({bool refreshExams = false}) async {
     final bool granted =
         await _gateway.hasPermission() || await _gateway.requestPermission();
     if (!granted) {
@@ -228,7 +262,7 @@ class CalendarSyncController extends GetxController {
       settings.value = current;
     }
 
-    final PlannedData data = await _loadPlannedData();
+    final PlannedData data = await _loadPlannedData(refreshExams: refreshExams);
     final CalendarSyncPlan plan = planCalendarSync(
       desired: data.desired,
       records: records,
@@ -345,19 +379,37 @@ class CalendarSyncController extends GetxController {
     );
   }
 
-  Future<PlannedData> _loadPlannedData() async {
+  Future<PlannedData> _loadPlannedData({bool refreshExams = false}) async {
     final List<CustomScheduleEvent> schedules =
         _scheduleProvider?.call() ?? await _loadSchedules();
 
     final Map<String, List<Course>> courseData = await _courseLoader();
+    final CalendarSyncSettings current = settings.value;
+
+    List<ExamScheduleItem> exams = const <ExamScheduleItem>[];
+    if (current.syncExams) {
+      List<ExamScheduleItem>? refreshed;
+      if (refreshExams) {
+        try {
+          refreshed = await _examRefresher();
+        } catch (error) {
+          debugPrint('刷新考试安排失败，将使用本地缓存: $error');
+        }
+      }
+      exams = refreshed ?? await _examLoader();
+    }
+
     final SharedPreferences prefs = await SharedPreferences.getInstance();
 
     return PlannedData(
       buildDesiredCalendarEvents(
         courseData: courseData,
         schedules: schedules,
-        reminderMinutes: settings.value.reminderMinutes,
+        reminderMinutes: current.reminderMinutes,
         firstDay: prefs.getString('firstDay'),
+        exams: exams,
+        syncExams: current.syncExams,
+        examReminderMinutes: current.examReminderMinutes,
       ),
     );
   }

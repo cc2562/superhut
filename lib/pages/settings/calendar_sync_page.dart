@@ -13,7 +13,7 @@ import '../../utils/course/calendar/calendar_gateway.dart';
 import '../../utils/course/calendar/calendar_sync_controller.dart';
 import '../../utils/course/calendar/calendar_sync_store.dart';
 
-/// 「日历同步」设置页：单向把课程与自定义日程写入系统日历。
+/// 「日历同步」设置页：单向把课程、自定义日程与考试安排写入系统日历。
 ///
 /// 只在 Android / iOS 出现入口并可用；桌面端 [isAvailable] 为假。
 class CalendarSyncPage extends StatefulWidget {
@@ -41,12 +41,16 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
     if (value) {
       final int count = await _controller.estimateEventCount();
       if (!mounted) return;
+      final String scopeText =
+          _controller.syncExams
+              ? '整个学期的课程 + 自定义日程 + 考试安排'
+              : '整个学期的课程 + 自定义日程';
       final bool? confirmed = await showGlassDialog<bool>(
         context: context,
         title: const Text('开启日历同步'),
         content: Text(
           '将创建「${CalendarSyncStore.calendarName}」日历，并写入约 $count 个事件'
-          '（整个学期的课程 + 自定义日程）。\n\n'
+          '（$scopeText）。\n\n'
           '同步是单向的：日历 App 里新建或修改的内容不会回到超级包菜。',
         ),
         actions: <Widget>[
@@ -75,7 +79,23 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
     }
   }
 
-  Future<void> _pickReminder() async {
+  String _formatReminder(int minutes) {
+    if (minutes == 0) return '不提醒';
+    if (minutes >= 1440 && minutes % 1440 == 0) {
+      return '提前 ${minutes ~/ 1440} 天';
+    }
+    if (minutes >= 60 && minutes % 60 == 0) {
+      return '提前 ${minutes ~/ 60} 小时';
+    }
+    return '提前 $minutes 分钟';
+  }
+
+  Future<void> _pickReminder({
+    required String title,
+    required List<int> options,
+    required int currentMinutes,
+    required Future<void> Function(int minutes) onSelected,
+  }) async {
     final int? selected = await showGlassSheet<int>(
       context: context,
       builder:
@@ -88,16 +108,16 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      '提醒时间',
+                      title,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                 ),
-                for (final int minutes in CalendarSyncStore.reminderOptions)
+                for (final int minutes in options)
                   ListTile(
-                    title: Text(minutes == 0 ? '不提醒' : '提前 $minutes 分钟'),
+                    title: Text(_formatReminder(minutes)),
                     trailing:
-                        minutes == _controller.reminderMinutes
+                        minutes == currentMinutes
                             ? Icon(
                               Icons.check_rounded,
                               color: Theme.of(context).colorScheme.primary,
@@ -111,7 +131,7 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
           ),
     );
     if (selected != null) {
-      await _controller.setReminderMinutes(selected);
+      await onSelected(selected);
     }
   }
 
@@ -151,6 +171,7 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
       title: '日历同步',
       body: Obx(() {
         final bool enabled = _controller.enabled;
+        final bool syncExams = _controller.syncExams;
         final bool syncing = _controller.syncing.value;
         final DateTime? lastSync = _controller.lastSyncAt;
         final String error = _controller.lastError.value;
@@ -168,7 +189,7 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      '把整个学期的课程与自定义日程写入系统日历的'
+                      '把整个学期的课程、自定义日程与考试安排写入系统日历的'
                       '「${CalendarSyncStore.calendarName}」，在系统日历 App 里可以查看和提醒。',
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -181,31 +202,56 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
             const SizedBox(height: 8),
             Card.outlined(
               margin: EdgeInsets.zero,
-              child: ListTile(
-                leading: Icon(
-                  Icons.event_available_outlined,
-                  color: scheme.primary,
-                ),
-                title: const Text('同步到系统日历'),
-                subtitle: Text(
-                  !_controller.isSupported
-                      ? '当前平台不支持系统日历'
-                      : enabled
-                      ? (syncing ? '正在同步…' : '已开启')
-                      : '开启后自动保持日历与课表一致',
-                ),
-                trailing: _GlassSwitch(
-                  enabled: glass.enabled,
-                  value: enabled,
-                  onChanged:
-                      _controller.isSupported && !syncing
-                          ? _handleToggle
-                          : null,
-                ),
-                onTap:
-                    _controller.isSupported && !syncing
-                        ? () => _handleToggle(!enabled)
-                        : null,
+              child: Column(
+                children: <Widget>[
+                  ListTile(
+                    leading: Icon(
+                      Icons.event_available_outlined,
+                      color: scheme.primary,
+                    ),
+                    title: const Text('同步到系统日历'),
+                    subtitle: Text(
+                      !_controller.isSupported
+                          ? '当前平台不支持系统日历'
+                          : enabled
+                          ? (syncing ? '正在同步…' : '已开启')
+                          : '开启后自动保持日历与课表一致',
+                    ),
+                    trailing: _GlassSwitch(
+                      enabled: glass.enabled,
+                      value: enabled,
+                      onChanged:
+                          _controller.isSupported && !syncing
+                              ? _handleToggle
+                              : null,
+                    ),
+                    onTap:
+                        _controller.isSupported && !syncing
+                            ? () => _handleToggle(!enabled)
+                            : null,
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(
+                      Icons.assignment_outlined,
+                      color: scheme.primary,
+                    ),
+                    title: const Text('同步考试安排'),
+                    subtitle: const Text('在日历中以「[考试] 课程名」显示'),
+                    trailing: _GlassSwitch(
+                      enabled: glass.enabled,
+                      value: syncExams,
+                      onChanged:
+                          _controller.isSupported && !syncing
+                              ? _controller.setSyncExams
+                              : null,
+                    ),
+                    onTap:
+                        _controller.isSupported && !syncing
+                            ? () => _controller.setSyncExams(!syncExams)
+                            : null,
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 20),
@@ -213,16 +259,53 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
             const SizedBox(height: 8),
             Card.outlined(
               margin: EdgeInsets.zero,
-              child: ListTile(
-                leading: Icon(Icons.alarm_outlined, color: scheme.primary),
-                title: const Text('日历提醒'),
-                subtitle: Text(
-                  _controller.reminderMinutes == 0
-                      ? '不提醒（仍可在系统日历里手动设置）'
-                      : '事件开始前 ${_controller.reminderMinutes} 分钟提醒',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: enabled && !syncing ? _pickReminder : null,
+              child: Column(
+                children: <Widget>[
+                  ListTile(
+                    leading: Icon(Icons.alarm_outlined, color: scheme.primary),
+                    title: const Text('课程与日程提醒'),
+                    subtitle: Text(
+                      _controller.reminderMinutes == 0
+                          ? '不提醒（仍可在系统日历里手动设置）'
+                          : '事件开始前 ${_controller.reminderMinutes} 分钟提醒',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap:
+                        enabled && !syncing
+                            ? () => _pickReminder(
+                              title: '课程与日程提醒',
+                              options: CalendarSyncStore.reminderOptions,
+                              currentMinutes: _controller.reminderMinutes,
+                              onSelected: _controller.setReminderMinutes,
+                            )
+                            : null,
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(
+                      Icons.notifications_active_outlined,
+                      color: scheme.primary,
+                    ),
+                    title: const Text('考试提醒'),
+                    subtitle: Text(
+                      !syncExams
+                          ? '已关闭考试同步'
+                          : _controller.examReminderMinutes == 0
+                          ? '不提醒（仍可在系统日历里手动设置）'
+                          : '考试开始${_formatReminder(_controller.examReminderMinutes)}提醒',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap:
+                        enabled && syncExams && !syncing
+                            ? () => _pickReminder(
+                              title: '考试提醒',
+                              options: CalendarSyncStore.examReminderOptions,
+                              currentMinutes: _controller.examReminderMinutes,
+                              onSelected: _controller.setExamReminderMinutes,
+                            )
+                            : null,
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 20),
@@ -292,7 +375,9 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
             ],
             FilledButton.icon(
               onPressed:
-                  enabled && !syncing ? () => _controller.syncNow() : null,
+                  enabled && !syncing
+                      ? () => _controller.syncNow(refreshExams: true)
+                      : null,
               icon: const Icon(Icons.sync),
               label: const Text('立即同步'),
             ),
