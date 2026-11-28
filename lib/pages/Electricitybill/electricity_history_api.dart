@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+import 'package:flutter/foundation.dart';
 import 'package:superhut/pages/Electricitybill/electricity_history_models.dart';
 import 'package:superhut/utils/hut_user_api.dart';
 
@@ -82,7 +85,7 @@ class ElectricityHistoryApi {
   String? _refererUrl;
 
   static Dio _buildDio() {
-    return Dio(
+    final dio = Dio(
       BaseOptions(
         baseUrl: _baseUrl,
         connectTimeout: const Duration(seconds: 8),
@@ -91,6 +94,19 @@ class ElectricityHistoryApi {
         receiveTimeout: const Duration(seconds: 15),
       ),
     );
+    if (!kIsWeb) {
+      dio.httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () {
+          final client = HttpClient();
+          // 学校电费子系统（hq-nygk.hut.edu.cn）证书过期时仍允许建连，仅限当前专用 Dio。
+          client.badCertificateCallback =
+              (X509Certificate cert, String host, int port) =>
+                  host == serviceHost || host.endsWith('.hut.edu.cn');
+          return client;
+        },
+      );
+    }
+    return dio;
   }
 
   /// 搜索宿舍账户。

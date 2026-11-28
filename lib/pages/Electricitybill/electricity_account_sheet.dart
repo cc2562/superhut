@@ -5,6 +5,7 @@ import 'package:superhut/pages/Electricitybill/electricity_history_api.dart';
 import 'package:superhut/pages/Electricitybill/electricity_history_models.dart';
 import 'package:superhut/pages/Electricitybill/electricity_history_store.dart';
 import 'package:superhut/theme/glass/glass_overlays.dart';
+import 'package:superhut/theme/glass/glass_theme.dart';
 
 /// 打开账户弹层；返回值是用户最终选中的 `acguid`（未变更时返回原值）。
 Future<String?> showElectricityAccountPicker({
@@ -18,11 +19,8 @@ Future<String?> showElectricityAccountPicker({
     isScrollControlled: true,
     showDragHandle: true,
     builder:
-        (sheetContext) => _AccountPickerSheet(
-          api: api,
-          store: store,
-          selectedId: selectedId,
-        ),
+        (sheetContext) =>
+            _AccountPickerSheet(api: api, store: store, selectedId: selectedId),
   );
 }
 
@@ -160,15 +158,24 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    // 键盘弹出时弹层还要让出空间，否则内容会超出屏幕。
-    final height = (screenHeight * 0.68 - keyboard)
-        .clamp(280.0, screenHeight * 0.68)
-        .toDouble();
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom;
+    final screenHeight = media.size.height;
+    final topPadding = media.padding.top;
+    // 弹层自身还有顶部留白、拖拽条与内边距，预留空间避免溢出；
+    // 键盘弹出时尽量利用键盘上方的可用高度，而不是从 0.68*screenHeight 里硬扣导致列表只剩一行。
+    final maxAvailable =
+        (screenHeight - topPadding - keyboard - 72.0)
+            .clamp(240.0, screenHeight)
+            .toDouble();
+    final preferred = keyboard > 0 ? maxAvailable : screenHeight * 0.68;
+    final height = preferred.clamp(240.0, maxAvailable).toDouble();
+
+    // showLiquidGlassSheet 默认已带 avoidKeyboard，内部再加一次会叠出双倍键盘高度。
+    final bottomInset = context.glassTheme.enabled ? 0.0 : keyboard;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
+      padding: EdgeInsets.only(bottom: bottomInset),
       child: SizedBox(
         height: height,
         child: Column(
@@ -247,6 +254,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
       }
       return ListView.builder(
         padding: EdgeInsets.zero,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         itemCount: _bound.length,
         itemBuilder: (context, index) {
           final account = _bound[index];
@@ -329,6 +337,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
     final canLoadMore = _results.length < _total;
     return ListView.builder(
       padding: EdgeInsets.zero,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: _results.length + (canLoadMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index >= _results.length) {
@@ -336,8 +345,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: TextButton(
-                onPressed:
-                    _loadingMore ? null : () => _search(page: _page + 1),
+                onPressed: _loadingMore ? null : () => _search(page: _page + 1),
                 child:
                     _loadingMore
                         ? const SizedBox(
