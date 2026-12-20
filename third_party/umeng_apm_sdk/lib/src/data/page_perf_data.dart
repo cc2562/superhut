@@ -37,19 +37,19 @@ class PagePerfData {
   void setLog(PagePerfLog type, int timestamp) {
     switch (type) {
       case PagePerfLog.tdStartTimestamp:
-        this.tdStartTimestamp = timestamp;
+        tdStartTimestamp = timestamp;
         break;
       case PagePerfLog.tdEndTimestamp:
-        this.tdEndTimestamp = timestamp;
+        tdEndTimestamp = timestamp;
         break;
       case PagePerfLog.fpTimestamp:
-        this.fpTimestamp = timestamp;
+        fpTimestamp = timestamp;
         break;
       case PagePerfLog.fcpTimestamp:
-        this.fcpTimestamp = timestamp;
+        fcpTimestamp = timestamp;
         break;
       case PagePerfLog.ttiTimestamp:
-        this.ttiTimestamp = timestamp;
+        ttiTimestamp = timestamp;
         break;
       default:
     }

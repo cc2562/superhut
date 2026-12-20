@@ -164,9 +164,7 @@ class CustomScheduleEvent {
             : '每天，至 ${scheduleFormatDate(repeatUntil!)}';
       case ScheduleRepeat.weekly:
         final String base =
-            weeks.isEmpty
-                ? '每周'
-                : '第 ${(weeks.toList()..sort()).join('、')} 周';
+            weeks.isEmpty ? '每周' : '第 ${(weeks.toList()..sort()).join('、')} 周';
         return repeatUntil == null
             ? base
             : '$base，至 ${scheduleFormatDate(repeatUntil!)}';

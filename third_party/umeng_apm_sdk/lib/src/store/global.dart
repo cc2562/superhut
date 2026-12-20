@@ -11,7 +11,7 @@ class GlobalStore {
 
   static GlobalStore get singleInstance => _instance ??= GlobalStore();
 
-  Map<String, dynamic> _data = {
+  final Map<String, dynamic> _data = {
     'appid': null,
     'enableLog': false,
     'enableTrackingPageFps': false,
@@ -42,17 +42,17 @@ class GlobalStore {
 
   void setProperty({required String name, dynamic value}) {
     if (_data.containsKey(name)) {
-      this._data[name] = value;
+      _data[name] = value;
     }
   }
 
   void setMultiProperty({required List<Map<String, dynamic>>? config}) {
     if (config != null) {
-      config.forEach((keyValMap) {
+      for (var keyValMap in config) {
         setProperty(name: keyValMap[KEY_NAME], value: keyValMap[KEY_VALUE]);
-      });
+      }
     }
   }
 
-  Map<String, dynamic> get getStore => this._data;
+  Map<String, dynamic> get getStore => _data;
 }

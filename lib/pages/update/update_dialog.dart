@@ -32,7 +32,9 @@ Future<void> showAppUpdateDialog({
             if (!context.mounted) return;
             Navigator.of(context).pop();
             messenger?.showSnackBar(
-              SnackBar(content: Text('已忽略 ${info.latestVersion} 版本，可在「我的 - 检查更新」重新查看')),
+              SnackBar(
+                content: Text('已忽略 ${info.latestVersion} 版本，可在「我的 - 检查更新」重新查看'),
+              ),
             );
           },
           child: const Text('本版本不再提醒'),

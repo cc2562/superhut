@@ -17,14 +17,16 @@ AppUpdateInfo _info({bool isForced = false}) {
 Widget _host(AppUpdateInfo info) {
   return MaterialApp(
     home: Builder(
-      builder: (BuildContext context) => Scaffold(
-        body: Center(
-          child: TextButton(
-            onPressed: () => showAppUpdateDialog(context: context, info: info),
-            child: const Text('打开'),
+      builder:
+          (BuildContext context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed:
+                    () => showAppUpdateDialog(context: context, info: info),
+                child: const Text('打开'),
+              ),
+            ),
           ),
-        ),
-      ),
     ),
   );
 }

@@ -85,9 +85,7 @@ class _UserPageState extends State<UserPage> {
       debugPrint('手动检查更新失败: ${error.message}');
       if (!mounted) return;
       messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        const SnackBar(content: Text('检查更新失败，请检查网络后重试')),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text('检查更新失败，请检查网络后重试')));
     }
   }
 

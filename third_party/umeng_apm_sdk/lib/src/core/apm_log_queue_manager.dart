@@ -54,32 +54,34 @@ class ApmLogQueueManager extends ApmScheduleCenter {
       //云控开关
       final ApmCloudConfigManager apmCloudConfigManager =
           ApmCloudConfigManager.singleInstance;
-      if(apmCloudConfigManager.isInit){
+      if (apmCloudConfigManager.isInit) {
         bool enableLog = apmCloudConfigManager.flutterPvSamplingHit;
         if (!enableLog) {
           return;
         }
         int enableExcConfig = apmCloudConfigManager.flutterDartExceptionState;
         int excCountConfig = apmCloudConfigManager.flutterDartExceptionMaxCount;
-        if (reportType == ReportLogType.exception&&( enableExcConfig != 100 || excCountConfig == 0)) {
+        if (reportType == ReportLogType.exception &&
+            (enableExcConfig != 100 || excCountConfig == 0)) {
           return;
         }
 
-        bool enableAPIConfig = apmCloudConfigManager.flutterIsHaveAPIRateVersion;
+        bool enableAPIConfig =
+            apmCloudConfigManager.flutterIsHaveAPIRateVersion;
         bool enablePVRate = apmCloudConfigManager.flutterPvDetailSamplingHit;
         bool enableAPIRate = apmCloudConfigManager.flutterAPISamplingHit;
         if (enableAPIConfig) {
-          if(reportType == ReportLogType.page_fps&&!enablePVRate){
+          if (reportType == ReportLogType.page_fps && !enablePVRate) {
             return;
           }
-          if(reportType == ReportLogType.page_perf&&!enablePVRate){
+          if (reportType == ReportLogType.page_perf && !enablePVRate) {
             return;
           }
-          if(reportType == ReportLogType.api&&!enableAPIRate){
+          if (reportType == ReportLogType.api && !enableAPIRate) {
             return;
           }
         }
-      }else{
+      } else {
         if (reportType == ReportLogType.exception) {
           return;
         }
@@ -87,7 +89,7 @@ class ApmLogQueueManager extends ApmScheduleCenter {
 
       final Queue? queueObject = getQueueObject(
           reportType: reportType, reportQueueType: reportQueueType);
-      if (!(queueObject is Queue)) return;
+      if (queueObject is! Queue) return;
       if (reportQueueType == ReportQueueType.pre) {
         switch (reportType) {
           case ReportLogType.exception:

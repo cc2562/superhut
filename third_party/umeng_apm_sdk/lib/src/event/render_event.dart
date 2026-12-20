@@ -7,6 +7,7 @@ enum ApmRenderEventType { startFrame, endFrame }
 class ApmRenderEvent extends BaseEvent {
   final ApmRenderEventType eventType;
   final RenderObject? renderObject;
+  @override
   final Map<dynamic, dynamic>? params;
 
   ApmRenderEvent(this.eventType, {this.renderObject, this.params})

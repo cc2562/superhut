@@ -10,5 +10,5 @@ class ApmFlutterError implements Exception {
   }
 
   Map<String, dynamic> get errorDetail =>
-      {'exception': this.message, 'stackTrace': this.stackTrace};
+      {'exception': message, 'stackTrace': stackTrace};
 }

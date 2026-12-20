@@ -50,6 +50,6 @@ void main() {
 PageRouteBuilder<void> _timerFreeRoute() {
   return PageRouteBuilder<void>(
     transitionDuration: Duration.zero,
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
+    pageBuilder: (_, _, _) => const SizedBox.shrink(),
   );
 }

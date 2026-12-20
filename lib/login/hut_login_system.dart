@@ -29,12 +29,12 @@ class HutLoginSystem extends StatefulWidget {
   final VoidCallback? onAuthenticationRequired;
 
   const HutLoginSystem({
-    Key? key,
+    super.key,
     required this.initialIdToken,
     required this.onTokenAndCookieExtracted,
     this.onError,
     this.onAuthenticationRequired,
-  }) : super(key: key);
+  });
 
   @override
   State<HutLoginSystem> createState() => _HutLoginSystemState();
@@ -328,7 +328,7 @@ class _HutLoginSystemState extends State<HutLoginSystem> {
 class HutLoginExample extends StatelessWidget {
   final String idToken;
 
-  const HutLoginExample({Key? key, required this.idToken}) : super(key: key);
+  const HutLoginExample({super.key, required this.idToken});
 
   @override
   Widget build(BuildContext context) {

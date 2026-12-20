@@ -33,7 +33,7 @@ class ApmPerformanceEventCenter {
       ApmEventObserver apmEventObserver, List<Type> subscribedEventList) {
     if (subscribedEventList.isNotEmpty) {
       for (Type type in subscribedEventList) {
-        Set<ApmEventObserver> observerSet = Set();
+        Set<ApmEventObserver> observerSet = {};
         if (_listeners.containsKey(type)) {
           observerSet = _listeners[type]!;
         } else {

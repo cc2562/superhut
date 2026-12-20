@@ -77,7 +77,7 @@ class UmengApmSdk extends ApmScheduleCenter {
       this.initFlutterBinding,
       this.enableTrackingPageFps = false,
       this.enableTrackingPagePerf = false,
-        this.enableTrackingApi = false,
+      this.enableTrackingApi = false,
       this.onError})
       : super() {
     nativeTryCatch(handler: () {
@@ -99,7 +99,7 @@ class UmengApmSdk extends ApmScheduleCenter {
     });
   }
 
-  callInitOptios() {
+  void callInitOptios() {
     nativeTryCatch(handler: () {
       ApmCloudConfigManager apmCloudConfigManager =
           ApmCloudConfigManager.singleInstance;
@@ -144,15 +144,15 @@ class UmengApmSdk extends ApmScheduleCenter {
       bool enablePageRate = apmCloudConfigManager.flutterPvDetailSamplingHit;
       bool enableAPIRate = apmCloudConfigManager.flutterAPISamplingHit;
       if (enableAPIConfig) {
-        if(enablePageRate){
+        if (enablePageRate) {
           // 订阅Page事件
           reportLogInstance.subscribePage();
         }
-        if(enableAPIRate){
+        if (enableAPIRate) {
           // 订阅api事件
           reportLogInstance.subscribeAPI();
         }
-      }else{
+      } else {
         // 订阅Page事件
         reportLogInstance.subscribePage();
       }
@@ -181,7 +181,7 @@ class UmengApmSdk extends ApmScheduleCenter {
     }
 
     if (isInited) {
-      await apmCloudConfigManager.setCloudConfig(cloudConfig);
+      apmCloudConfigManager.setCloudConfig(cloudConfig);
       await apmCloudConfigManager.initNativeStore();
 
       setStoreMultiProperty([
@@ -192,7 +192,7 @@ class UmengApmSdk extends ApmScheduleCenter {
     return isInited;
   }
 
-  init({AppRunner? appRunner}) {
+  void init({AppRunner? appRunner}) {
     if (_umengApmInited) {
       warnLog('SDK 重复实例化，停止逻辑执行');
       return;
@@ -224,8 +224,9 @@ class UmengApmSdk extends ApmScheduleCenter {
               printLog('提示：iOS APM SDK 需在v1.8.4及以上版本才能支持Flutter监测 请自行检查 ！！！！！');
             }
             if (Platform.operatingSystem == 'ohos') {
-                printLog('SDK检查：当前HarmonyOS APM SDK版本为 $nativeSdkVersion');
-                printLog('提示：HarmonyOS APM SDK 需在v1.3.0及以上版本才能支持Flutter监测 请自行检查 ！！！！！');
+              printLog('SDK检查：当前HarmonyOS APM SDK版本为 $nativeSdkVersion');
+              printLog(
+                  '提示：HarmonyOS APM SDK 需在v1.3.0及以上版本才能支持Flutter监测 请自行检查 ！！！！！');
             }
           }
         } catch (e) {}
@@ -318,11 +319,11 @@ class UmengApmSdk extends ApmScheduleCenter {
       if (errorFilter is Map) {
         final String? mode = errorFilter![KEY_MODE];
         final dynamic rules = errorFilter![KEY_RULES];
-        if (!(mode is String) || (mode != 'ignore' && mode != 'match')) {
+        if (mode is! String || (mode != 'ignore' && mode != 'match')) {
           errorLog('errorFilter.mode 枚举值应为ignore或match');
           return false;
         }
-        if (!(rules is List)) {
+        if (rules is! List) {
           errorLog('errorFilter.rules 值应为List类型');
           return false;
         }

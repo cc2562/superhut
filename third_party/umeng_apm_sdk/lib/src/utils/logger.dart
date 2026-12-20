@@ -11,7 +11,7 @@ abstract class Logger with BaseLogger {
 
   void releaseLog(dynamic msg) {
     if (_isProductMode()) {
-      this.printLog(msg);
+      printLog(msg);
     }
   }
 

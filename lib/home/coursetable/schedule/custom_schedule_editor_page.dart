@@ -111,7 +111,8 @@ class _CustomScheduleEditorPageState extends State<CustomScheduleEditorPage> {
       _repeat = event.repeat;
       _repeatUntil = event.repeatUntil;
       _weeks = event.weeks.toList();
-      _customWeeks = event.repeat == ScheduleRepeat.weekly && event.weeks.isNotEmpty;
+      _customWeeks =
+          event.repeat == ScheduleRepeat.weekly && event.weeks.isNotEmpty;
       _colorArgb = event.colorArgb;
     } else {
       // 新建默认落在当前时间之后的第一节课：挑节次比调时分更快。
@@ -162,7 +163,8 @@ class _CustomScheduleEditorPageState extends State<CustomScheduleEditorPage> {
 
   bool get _timeRangeValid => _endDateTime.isAfter(_startDateTime);
 
-  bool get _canSave => _titleController.text.trim().isNotEmpty && _timeRangeValid;
+  bool get _canSave =>
+      _titleController.text.trim().isNotEmpty && _timeRangeValid;
 
   Future<void> _pickDate() async {
     final DateTime? picked = await showDatePicker(
@@ -183,9 +185,7 @@ class _CustomScheduleEditorPageState extends State<CustomScheduleEditorPage> {
       initialTime: initial,
       builder: (BuildContext context, Widget? child) {
         return MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(alwaysUse24HourFormat: true),
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
           child: child!,
         );
       },
@@ -316,7 +316,9 @@ class _CustomScheduleEditorPageState extends State<CustomScheduleEditorPage> {
                   ),
                   selected: section == current,
                   trailing:
-                      section == current ? const Icon(Icons.check_rounded) : null,
+                      section == current
+                          ? const Icon(Icons.check_rounded)
+                          : null,
                   onTap: () => Navigator.of(sheetContext).pop(section),
                 ),
             ],
@@ -337,8 +339,7 @@ class _CustomScheduleEditorPageState extends State<CustomScheduleEditorPage> {
   }
 
   Future<void> _pickRepeatUntil() async {
-    final DateTime firstDate =
-        _repeatUntil ?? _date;
+    final DateTime firstDate = _repeatUntil ?? _date;
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: firstDate.isAfter(_date) ? firstDate : _date,
@@ -500,14 +501,8 @@ class _CustomScheduleEditorPageState extends State<CustomScheduleEditorPage> {
               child: GlassSegmented<_ScheduleTimeMode>(
                 expand: true,
                 segments: const <GlassSegment<_ScheduleTimeMode>>[
-                  GlassSegment(
-                    value: _ScheduleTimeMode.section,
-                    label: '按节次',
-                  ),
-                  GlassSegment(
-                    value: _ScheduleTimeMode.custom,
-                    label: '自定义时间',
-                  ),
+                  GlassSegment(value: _ScheduleTimeMode.section, label: '按节次'),
+                  GlassSegment(value: _ScheduleTimeMode.custom, label: '自定义时间'),
                 ],
                 selected: _timeMode,
                 onChanged: _setTimeMode,
@@ -638,14 +633,11 @@ class _CustomScheduleEditorPageState extends State<CustomScheduleEditorPage> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 leading: Icon(Icons.calendar_view_week, color: scheme.primary),
                 title: const Text('自定义周次'),
-                subtitle: Text(
-                  _customWeeks
-                      ? '只在勾选的周重复'
-                      : '每周固定重复，不挑周次',
-                ),
+                subtitle: Text(_customWeeks ? '只在勾选的周重复' : '每周固定重复，不挑周次'),
                 trailing: Switch(
                   value: _customWeeks,
-                  onChanged: (bool value) => setState(() => _customWeeks = value),
+                  onChanged:
+                      (bool value) => setState(() => _customWeeks = value),
                 ),
                 onTap: () => setState(() => _customWeeks = !_customWeeks),
               ),
@@ -865,4 +857,3 @@ class _CustomColorDot extends StatelessWidget {
     );
   }
 }
-

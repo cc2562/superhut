@@ -96,19 +96,19 @@ class _ElectricityPageState extends State<ElectricityPage> {
   //充值逻辑处理
   Future<bool> chargeMoney() async {
     //确认充值房间
-    var _roomToChargeName = setRoomName;
-    var _roomToChargeId = nowRoomId;
-    var _payment = _paymentController.text;
+    var roomToChargeName = setRoomName;
+    var roomToChargeId = nowRoomId;
+    var payment = _paymentController.text;
     _paymentController.clear();
     //充值前检测
-    if (double.parse(balance) < double.parse(_payment)) {
+    if (double.parse(balance) < double.parse(payment)) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('余额不足')));
       return false;
     }
     //二次检测
-    bool firstCheck = await electricityApi.checkBeforeRecharge(_roomToChargeId);
+    bool firstCheck = await electricityApi.checkBeforeRecharge(roomToChargeId);
     print('FirstCheck');
     print(firstCheck);
     if (firstCheck != true) {
@@ -118,12 +118,12 @@ class _ElectricityPageState extends State<ElectricityPage> {
       return false;
     }
     //创建订单
-    Map _orderInfo = await electricityApi.createOrder(
-      _roomToChargeId,
-      _payment,
-      _roomToChargeName,
+    Map orderInfo = await electricityApi.createOrder(
+      roomToChargeId,
+      payment,
+      roomToChargeName,
     );
-    print("the orderInfo::::$_orderInfo");
+    print("the orderInfo::::$orderInfo");
     //完成充值
     // electricityApi.finishRecharge(
     //   _orderInfo['payorderno'],
@@ -131,7 +131,7 @@ class _ElectricityPageState extends State<ElectricityPage> {
     //   _roomToChargeName,
     // );
     //充值成功
-    getNewRoomInfo(_roomToChargeId);
+    getNewRoomInfo(roomToChargeId);
     getBalance();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('充值成功')));
     return true;
@@ -505,7 +505,7 @@ class _ElectricityPageState extends State<ElectricityPage> {
                       ),
 
                       // 房间列表
-                      Container(
+                      SizedBox(
                         height: 400,
                         child: ListView.builder(
                           itemCount: filteredRooms.length,
@@ -682,7 +682,7 @@ class _ElectricityPageState extends State<ElectricityPage> {
                                     children: [
                                       SizedBox(height: 8),
                                       Text(
-                                        '目前设置：\n当房间${RoomName}的电费低于${bill}元时进行提醒',
+                                        '目前设置：\n当房间$RoomName的电费低于$bill元时进行提醒',
                                       ),
                                     ],
                                   ),
@@ -750,7 +750,7 @@ class _ElectricityPageState extends State<ElectricityPage> {
                                 ),
                                 SizedBox(height: 8),
                                 Text(
-                                  '当检测到${setRoomName}的电费小于预警值后，将会在进入超级包菜时进行提醒',
+                                  '当检测到$setRoomName的电费小于预警值后，将会在进入超级包菜时进行提醒',
                                 ),
                               ],
                             ),

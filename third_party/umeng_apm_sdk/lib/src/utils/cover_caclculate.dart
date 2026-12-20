@@ -36,9 +36,7 @@ class CoverCalculate {
     }
 
     if (curRenderObject is TextureBox) {
-      return curRenderObject.textureId != null
-          ? Percent(1.0, 1.0)
-          : Percent(0.0, 0.0);
+      return Percent(1.0, 1.0);
     }
     if (curRenderObject is RenderImage) {
       return curRenderObject.image != null
@@ -60,7 +58,6 @@ class CoverCalculate {
 
     if (curRenderObject is! ContainerRenderObjectMixin &&
         curRenderObject is! RenderObjectWithChildMixin &&
-        renderSize != null &&
         !renderSize.isEmpty) {
       return Percent(1.0, 1.0);
     }
@@ -81,7 +78,7 @@ class CoverCalculate {
     } else if (child.parentData is SliverLogicalParentData) {
       ///Scroll下特殊处理
       SliverConstraints? constraints;
-      final RenderObject? parent = child.parent as RenderObject?;
+      final RenderObject? parent = child.parent;
       if (parent is RenderSliver) {
         constraints = parent.constraints;
       }

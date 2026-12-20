@@ -29,7 +29,7 @@ class ApmCloudConfigManager extends ApmScheduleCenter {
 
   bool isInit = false;
 
-  setCloudConfig(Map<String, dynamic>? config) {
+  void setCloudConfig(Map<String, dynamic>? config) {
     config ??= {};
     if (config.containsKey(KEY_PV_SAMPLING_HIT) &&
         config[KEY_PV_SAMPLING_HIT] is bool) {

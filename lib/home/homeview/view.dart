@@ -88,9 +88,9 @@ class _HomeviewPageState extends State<HomeviewPage>
       print("无风险");
     } else {
       print("有风险");
-      _showAlert('当前电费：${roomCount}元\n设置电费：${bill}元\n房间：${setRoomName}');
+      _showAlert('当前电费：$roomCount元\n设置电费：$bill元\n房间：$setRoomName');
     }
-    print('当前电费：${roomCount}元\n设置电费：${bill}元\n房间：${setRoomName}\n\n');
+    print('当前电费：$roomCount元\n设置电费：$bill元\n房间：$setRoomName\n\n');
   }
 
   void _showAlert(String showDescription) {

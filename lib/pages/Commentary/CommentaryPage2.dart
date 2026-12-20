@@ -13,6 +13,7 @@ class commentaryPage2 extends StatefulWidget {
   final String pj05id;
 
   const commentaryPage2({
+    super.key,
     required this.batchId,
     required this.pj01id,
     required this.pj05id,

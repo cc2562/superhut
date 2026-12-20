@@ -20,7 +20,7 @@ class ApiDataProcessor extends CommonDataProcessor {
   }
 
   void addPreProcessData(PreProcessData preProcessData) {
-    this.pushLogToQueue(
+    pushLogToQueue(
       reportType: ReportLogType.api,
       reportQueueType: ReportQueueType.pre,
       log: preProcessData,

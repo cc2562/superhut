@@ -94,8 +94,7 @@ class _ElectricityHistoryPageState extends State<ElectricityHistoryPage> {
     }
 
     final range = UsageRange.of(_preset);
-    final cacheKey =
-        '${account.acguid}|${range.startParam}|${range.endParam}';
+    final cacheKey = '${account.acguid}|${range.startParam}|${range.endParam}';
     final cached = _cache[cacheKey];
     if (!force &&
         cached != null &&
@@ -237,12 +236,7 @@ class _ElectricityHistoryPageState extends State<ElectricityHistoryPage> {
         onRefresh: () => _loadUsage(force: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            glassTopInset(context) + 8,
-            16,
-            32,
-          ),
+          padding: EdgeInsets.fromLTRB(16, glassTopInset(context) + 8, 16, 32),
           children: _buildChildren(context, scheme),
         ),
       ),
@@ -279,10 +273,7 @@ class _ElectricityHistoryPageState extends State<ElectricityHistoryPage> {
       GlassSegmented<UsageRangePreset>(
         segments: [
           for (final preset in UsageRangePreset.values)
-            GlassSegment<UsageRangePreset>(
-              value: preset,
-              label: preset.label,
-            ),
+            GlassSegment<UsageRangePreset>(value: preset, label: preset.label),
         ],
         selected: _preset,
         expand: true,
@@ -631,8 +622,7 @@ class _ElectricityHistoryPageState extends State<ElectricityHistoryPage> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed:
-                  _loading ? null : () => _loadUsage(force: true),
+              onPressed: _loading ? null : () => _loadUsage(force: true),
               style: FilledButton.styleFrom(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -719,8 +709,7 @@ class _SwitcherChip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight:
-                        selected ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     color: foreground,
                   ),
                 ),

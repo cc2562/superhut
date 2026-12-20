@@ -113,7 +113,7 @@ class _Type1WebviewState extends State<Type1Webview> {
               if (_isPageLoading)
                 Positioned.fill(
                   child: Container(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     child: Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,

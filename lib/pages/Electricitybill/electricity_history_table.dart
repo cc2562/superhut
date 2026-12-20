@@ -191,8 +191,7 @@ class _TableRow extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
-                        color:
-                            selected ? scheme.primary : scheme.onSurface,
+                        color: selected ? scheme.primary : scheme.onSurface,
                       ),
                     ),
                     const SizedBox(width: 4),

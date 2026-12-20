@@ -15,5 +15,5 @@ class RouterEvent extends BaseEvent {
     Map<dynamic, dynamic>? params,
   }) : super(params: params);
 
-  get transitionDuration => null;
+  Null get transitionDuration => null;
 }

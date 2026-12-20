@@ -74,7 +74,7 @@ class ExceptionDataProcessor extends CommonDataProcessor {
               'auto': (autoCollection != null && autoCollection) ? 'Y' : 'N'
             });
 
-        this.pushLogToQueue(
+        pushLogToQueue(
             reportType: ReportLogType.exception,
             reportQueueType: ReportQueueType.pre,
             log: PreProcessData(

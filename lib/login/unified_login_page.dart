@@ -13,7 +13,7 @@ import 'package:superhut/utils/hut_user_api.dart';
 enum _UnifiedLoginMode { password, sms }
 
 class UnifiedLoginPage extends StatefulWidget {
-  const UnifiedLoginPage({Key? key}) : super(key: key);
+  const UnifiedLoginPage({super.key});
 
   @override
   _UnifiedLoginPageState createState() => _UnifiedLoginPageState();
