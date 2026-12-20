@@ -59,6 +59,10 @@ class ElectricityHistoryApi {
   static const int _usagePageSize = 60;
   static const int _usageMaxPages = 3;
 
+  /// 备用通道：`GetAcData` 对少数表计没有按日统计时，用逐日明细接口补齐。
+  static const String _userMxPath = '/Home/GetUserMX';
+  static const String _payListPath = '/Home/GetPayList';
+
   final HutUserApi _hutApi;
   final Dio _dio;
 
@@ -131,6 +135,10 @@ class ElectricityHistoryApi {
   }
 
   /// 拉取某个账户在区间内的逐日明细（升序）。
+  ///
+  /// 正常情况走 `GetAcData`；如果区间末尾（最近日期）在 `GetAcData` 里没有
+  /// 记录，说明该表计可能被后端的按日统计漏掉了，此时用 `GetUserMX` 逐日
+  /// 明细 + `GetPayList` 充值记录补齐，并按最新余额倒推每日余额。
   Future<List<UsageRecord>> fetchUsage({
     required String acguid,
     required UsageRange range,
@@ -154,7 +162,244 @@ class ElectricityHistoryApi {
       collected.addAll(pageRecords);
       if (collected.length >= total) break;
     }
-    return mergeUsageRecords(collected);
+    final merged = <String, UsageRecord>{
+      for (final r in mergeUsageRecords(collected)) r.dateKey: r,
+    };
+    final today = dateOnly(DateTime.now());
+    final end = range.end.isAfter(today) ? today : dateOnly(range.end);
+    final start = dateOnly(range.start);
+    if (start.isAfter(end)) return mergeUsageRecords(merged.values);
+
+    final missing = <DateTime>[];
+    for (var d = start; !d.isAfter(end); d = DateTime(d.year, d.month, d.day + 1)) {
+      if (!merged.containsKey(formatApiDate(d))) missing.add(d);
+    }
+    // 仅当最近的日期也缺失时才启用备用通道：正常账号不会产生额外请求。
+    if (missing.isEmpty || !missing.last.isAtSameMomentAs(end)) {
+      return mergeUsageRecords(merged.values);
+    }
+
+    try {
+      final fallback = await _fetchFromUserMx(
+        acguid: acguid,
+        missing: missing,
+        merged: merged,
+      );
+      merged.addAll({for (final r in fallback) r.dateKey: r});
+    } catch (_) {
+      // 备用通道失败不影响已拿到的 GetAcData 数据。
+    }
+    return mergeUsageRecords(merged.values);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 备用通道：GetUserMX（逐日明细）+ GetPayList（充值）+ 余额倒推
+  // ---------------------------------------------------------------------------
+
+  Future<List<UsageRecord>> _fetchFromUserMx({
+    required String acguid,
+    required List<DateTime> missing,
+    required Map<String, UsageRecord> merged,
+  }) async {
+    await _ensureToken();
+    await _ensureSession();
+    if (_primeLooksLikeLogin) {
+      throw const ElectricityHistoryAuthException();
+    }
+
+    // 1) 逐日用电量与金额（分批并发）。
+    final dailyCost = <String, double>{};
+    final dailyKwh = <String, double>{};
+    const batch = 5;
+    for (var i = 0; i < missing.length; i += batch) {
+      final slice = missing.sublist(
+        i,
+        i + batch > missing.length ? missing.length : i + batch,
+      );
+      final results = await Future.wait(
+        slice.map((d) => _mxDay(acguid, formatApiDate(d))),
+      );
+      for (var j = 0; j < slice.length; j++) {
+        final day = results[j];
+        if (day == null) continue;
+        final key = formatApiDate(slice[j]);
+        dailyCost[key] = day.cost;
+        dailyKwh[key] = day.kwh;
+      }
+    }
+    if (dailyCost.isEmpty) return const [];
+
+    // 2) 充值：按月拉取 GetPayList，再归集到具体日期。
+    final dailyPay = <String, double>{};
+    final months = <String>{for (final key in dailyCost.keys) key.substring(0, 7)};
+    for (final month in months) {
+      final items = await _payListMonth(acguid, month);
+      for (final item in items) {
+        dailyPay[item.$1] = (dailyPay[item.$1] ?? 0) + item.$2;
+      }
+    }
+
+    // 3) 余额：以最新 AC_SUM 为锚点，从今天往前倒推。
+    //    acsum(前一天) = acsum(当天) + 当天消费 - 当天充值
+    final today = dateOnly(DateTime.now());
+    final latestBalance = await _latestBalance(acguid);
+    final costByDate = <String, double>{
+      for (final e in merged.entries) e.key: e.value.cost,
+      ...dailyCost,
+    };
+    final payByDate = <String, double>{
+      for (final e in merged.entries) e.key: e.value.recharge,
+      ...dailyPay,
+    };
+    final balances = <String, double>{};
+    final earliest = missing.first;
+    double running;
+    if (latestBalance != null) {
+      running = latestBalance;
+      for (var d = today; !d.isBefore(earliest); d = DateTime(d.year, d.month, d.day - 1)) {
+        final key = formatApiDate(d);
+        balances[key] = double.parse(running.toStringAsFixed(2));
+        final cost = costByDate[key];
+        final pay = payByDate[key];
+        if (cost == null && pay == null) {
+          // 中间日期不是缺失日（理论上不会发生），跳过倒推。
+          continue;
+        }
+        running = running + (cost ?? 0) - (pay ?? 0);
+      }
+    } else {
+      // 拿不到最新余额时，退化为从已知的最后一个余额往后正推。
+      final knownDays = merged.keys.toList()..sort();
+      running = knownDays.isEmpty ? 0 : merged[knownDays.last]!.balance;
+      var cursor = knownDays.isEmpty ? null : DateTime.parse(knownDays.last);
+      for (var d = earliest; !d.isAfter(today); d = DateTime(d.year, d.month, d.day + 1)) {
+        final key = formatApiDate(d);
+        final cost = costByDate[key];
+        final pay = payByDate[key];
+        if (cost == null && pay == null) continue;
+        if (cursor != null && !d.isAfter(cursor)) continue;
+        running = running + (pay ?? 0) - (cost ?? 0);
+        balances[key] = double.parse(running.toStringAsFixed(2));
+      }
+    }
+
+    final records = <UsageRecord>[];
+    for (final entry in dailyCost.entries) {
+      final key = entry.key;
+      final parsed = DateTime.tryParse(key);
+      if (parsed == null) continue;
+      records.add(
+        UsageRecord(
+          statTime: parsed,
+          kwh: dailyKwh[key] ?? 0,
+          cost: entry.value,
+          recharge: dailyPay[key] ?? 0,
+          balance: balances[key] ?? 0,
+        ),
+      );
+    }
+    return records;
+  }
+
+  Future<_MxDay?> _mxDay(String acguid, String date) async {
+    final json = await _getUserMxJson({
+      'acguid': acguid,
+      'ctype': '0',
+      'time_t': 'AD',
+      'time': date,
+    });
+    if (json is! List || json.isEmpty || json.first is! Map) return null;
+    final row = Map<String, dynamic>.from(json.first as Map);
+    return _MxDay(
+      kwh: parseAmount(row['DIFF_VALUE']),
+      cost: parseAmount(row['AMOUNT']),
+    );
+  }
+
+  Future<dynamic> _getUserMxJson(Map<String, String> query) async {
+    final uri = Uri.parse('$_baseUrl$_userMxPath').replace(
+      queryParameters: {
+        ...query,
+        'keyjm': _token ?? '',
+        't': DateTime.now().toString(),
+      },
+    );
+    return _getPlainJson(uri);
+  }
+
+  Future<dynamic> _getPlainJson(Uri uri) async {
+    final response = await _dio.getUri<String>(
+      uri,
+      options: Options(
+        followRedirects: false,
+        responseType: ResponseType.plain,
+        validateStatus: (_) => true,
+        headers: _headers(),
+      ),
+    );
+    final status = response.statusCode ?? 0;
+    if (status < 200 || status >= 300) return null;
+    final text = (response.data ?? '').trim();
+    // 无数据时接口返回纯文本 Error，不是 JSON。
+    if (!text.startsWith('[') && !text.startsWith('{')) return null;
+    try {
+      return jsonDecode(text);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 拉某个月的充值记录，返回 (yyyy-MM-dd, 金额) 列表。
+  Future<List<(String, double)>> _payListMonth(String acguid, String month) async {
+    final uri = Uri.parse('$_baseUrl$_payListPath').replace(
+      queryParameters: {
+        'acguid': acguid,
+        'timeType': 'AY',
+        'time': month,
+        't': '${DateTime.now().millisecondsSinceEpoch}',
+        'keyjm': _token ?? '',
+      },
+    );
+    final json = await _getPlainJson(uri);
+    if (json is! Map) return const [];
+    final rows = json['rows'];
+    if (rows is! List) return const [];
+    final out = <(String, double)>[];
+    for (final raw in rows) {
+      if (raw is! Map) continue;
+      final timeText = '${raw['PAY_TIME'] ?? ''}'.trim();
+      final match = RegExp(r'(\d{4})/(\d{1,2})/(\d{1,2})').firstMatch(timeText);
+      if (match == null) continue;
+      final year = match.group(1)!;
+      final m = match.group(2)!.padLeft(2, '0');
+      final day = match.group(3)!.padLeft(2, '0');
+      final amount = parseAmount(raw['PAY_SUM']);
+      if (amount <= 0) continue;
+      out.add(('$year-$m-$day', amount));
+    }
+    return out;
+  }
+
+  /// 最新账户余额：`GetUserMX` 的 `ctype=sum` 返回的 `AC_SUM`。
+  ///
+  /// 用近 7 天窗口而不是仅今天：凌晨当天数据可能还没生成，区间为空时接口
+  /// 返回纯文本 Error。
+  Future<double?> _latestBalance(String acguid) async {
+    final now = dateOnly(DateTime.now());
+    final start = formatApiDate(DateTime(now.year, now.month, now.day - 6));
+    final end = formatApiDate(now);
+    final json = await _getUserMxJson({
+      'acguid': acguid,
+      'ctype': 'sum',
+      'time_t': 'AD',
+      'time1': start,
+      'time2': end,
+    });
+    if (json is! List || json.isEmpty || json.first is! Map) return null;
+    final row = Map<String, dynamic>.from(json.first as Map);
+    final text = '${row['AC_SUM'] ?? ''}'.trim();
+    if (text.isEmpty) return null;
+    return double.tryParse(text);
   }
 
   // ---------------------------------------------------------------------------
@@ -575,6 +820,14 @@ class ElectricityHistoryApi {
         .map((row) => Map<String, dynamic>.from(row))
         .toList();
   }
+}
+
+/// `GetUserMX` 单日明细里用到的两个字段。
+class _MxDay {
+  const _MxDay({required this.kwh, required this.cost});
+
+  final double kwh;
+  final double cost;
 }
 
 enum _TokenCarrier { url, header, cookie }
