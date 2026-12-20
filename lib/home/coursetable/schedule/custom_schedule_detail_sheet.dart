@@ -100,9 +100,7 @@ class CustomScheduleDetailSheet extends StatelessWidget {
                   await onDelete();
                   if (context.mounted) Navigator.of(context).pop();
                 },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: scheme.error,
-                ),
+                style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('删除'),
               ),

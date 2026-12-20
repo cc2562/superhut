@@ -22,12 +22,12 @@ class HutCasLoginPage extends StatefulWidget {
   final String cookieKey;
 
   const HutCasLoginPage({
-    Key? key,
+    super.key,
     this.onLoginComplete,
     this.popOnSuccess = true,
     this.tokenKey = 'token',
     this.cookieKey = 'my_client_ticket',
-  }) : super(key: key);
+  });
 
   @override
   State<HutCasLoginPage> createState() => _HutCasLoginPageState();
@@ -199,7 +199,7 @@ class _HutCasLoginPageState extends State<HutCasLoginPage> {
 
 // 使用示例
 class HutCasLoginExample extends StatelessWidget {
-  const HutCasLoginExample({Key? key}) : super(key: key);
+  const HutCasLoginExample({super.key});
 
   @override
   Widget build(BuildContext context) {

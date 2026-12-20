@@ -63,13 +63,14 @@ class PagePerfRecorder extends BaseRecorder {
     // 原来直接 pageStack.remove(route) 永远匹配不到元素，被弹出/移除的路由会一直
     // 留在栈里：内存随开关页面次数无上限增长，且 _selectCurrentPageStack 每帧都要
     // 扫一遍全量历史，UI 线程开销越来越大。改为按 map 里的 route 匹配删除。
-    pageStack.removeWhere((element) => element is Map && element['route'] == route);
+    pageStack
+        .removeWhere((element) => element is Map && element['route'] == route);
   }
 
   Route? _selectCurrentPageStack() {
     Route? currentRoute;
-    if (pageStack.length > 0) {
-      pageStack.forEach((el) {
+    if (pageStack.isNotEmpty) {
+      for (var el in pageStack) {
         Route? route = el!['route'];
         if (route != null) {
           bool isCurrent = route.isCurrent;
@@ -81,19 +82,19 @@ class PagePerfRecorder extends BaseRecorder {
             ]);
           }
         }
-      });
+      }
     }
     return currentRoute;
   }
 
   void _captureFCP() {
-    final RenderView renderRoot = WidgetsBinding.instance!.renderView;
+    final RenderView renderRoot = WidgetsBinding.instance.renderView;
     if (renderRoot.child != null &&
         RenderViewValidator().isValid(renderRoot.child)) {
       /// 采集FCP
       pagePerfData?.setLog(PagePerfLog.fcpTimestamp, getTimestamp());
     } else {
-      WidgetsBinding.instance!.addPostFrameCallback((Duration callback) {
+      WidgetsBinding.instance.addPostFrameCallback((Duration callback) {
         _captureFCP();
       });
     }
@@ -132,8 +133,8 @@ class PagePerfRecorder extends BaseRecorder {
 
   int? getCurrentPageHashCode(Route? route) {
     if (route is Route) {
-      final int? hashCode = route.hashCode;
-      if (hashCode is int) return hashCode;
+      final int hashCode = route.hashCode;
+      return hashCode;
     }
     return null;
   }
@@ -176,7 +177,7 @@ class PagePerfRecorder extends BaseRecorder {
       }
     }
     if (event is ApmAppLifecycleEvent) {
-      final ApmAppLifecycleState? appLifecycleState = event.appLifecycleState;
+      final ApmAppLifecycleState appLifecycleState = event.appLifecycleState;
       switch (appLifecycleState) {
         // 应用退至后台
         case ApmAppLifecycleState.paused:
@@ -250,7 +251,7 @@ class PagePerfRecorder extends BaseRecorder {
           }
         }
 
-        WidgetsBinding.instance!.addPostFrameCallback((Duration callback) {
+        WidgetsBinding.instance.addPostFrameCallback((Duration callback) {
           /// 采集FP-首像素
           pagePerfData?.setLog(PagePerfLog.fpTimestamp, getTimestamp());
         });

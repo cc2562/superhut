@@ -23,6 +23,7 @@ class ApmRequest extends ApmScheduleCenter {
     }
     return data;
   }
+
   // 请求重试
   Future retryHttpClient(
       {required dynamic requestInstance,
@@ -77,7 +78,7 @@ class ApmRequest extends ApmScheduleCenter {
 
   Future<bool> post(
       {required data, Function? successHandler, Function? failHandler}) async {
-    printLog('${json.encode(data)}');
+    printLog(json.encode(data));
     String url = getStore[KEY_DSN] ?? logUrl;
     final header = _getRequestHeader(data);
     final String fileName = _generateDynamicFileName(data);

@@ -16,7 +16,7 @@ class ElectricityApi {
   late String factorycode, areaid, roomid, buildingid;
 
   //初始化API
-  onInit() async {
+  Future<void> onInit() async {
     openids = await hutApi.getOpenid();
     openid = openids[0];
     token = await CredentialStore.instance.readOrEmpty('hutToken');
@@ -38,7 +38,7 @@ class ElectricityApi {
       'Accept': 'application/json, text/javascript, */*; q=0.01',
       'Accept-Encoding': 'gzip, deflate, br',
       'Cookie':
-          "userToken=${token}; Domain=v8mobile.hut.edu.cn; Path=/; JSESSIONID=${JSESSIONID}",
+          "userToken=$token; Domain=v8mobile.hut.edu.cn; Path=/; JSESSIONID=$JSESSIONID",
     };
   }
 
@@ -75,7 +75,7 @@ class ElectricityApi {
   Future<Map> getHistory() async {
     Response response;
     response = await postDio(
-      '/myaccount/querywechatUserLastInfo?openid=${openid}',
+      '/myaccount/querywechatUserLastInfo?openid=$openid',
       {"idserial": username, "openid": openid},
     );
     Map data = response.data;
@@ -98,7 +98,7 @@ class ElectricityApi {
   Future<Map> getSingleRoomInfo(String troomid) async {
     print("GETING");
     Response response;
-    response = await postDio('/channel/queryRoomDetail?openid=${openid}', {
+    response = await postDio('/channel/queryRoomDetail?openid=$openid', {
       "areaid": areaid,
       "buildingid": buildingid,
       "factorycode": factorycode,
@@ -115,7 +115,7 @@ class ElectricityApi {
   //获取所有房间列表
   Future<List> getRoomList() async {
     Response response;
-    response = await postDio('/channel/getAllAccountInfo?openid=${openid}', {
+    response = await postDio('/channel/getAllAccountInfo?openid=$openid', {
       "areaid": areaid,
       "buildingid": buildingid,
       "factorycode": factorycode,
@@ -130,7 +130,7 @@ class ElectricityApi {
   //充值前检测
   Future<bool> checkBeforeRecharge(String payRoomId) async {
     Response response;
-    response = await postDio('/myaccount/userlastbind?openid=${openid}', {
+    response = await postDio('/myaccount/userlastbind?openid=$openid', {
       "payinfo": {"elepayWay": "6"},
       "eleinfo": {
         "buildingid": buildingid,
@@ -155,7 +155,7 @@ class ElectricityApi {
     String payRoomName,
   ) async {
     Response response;
-    response = await postDio('/elepay/createPreThirdTrade?openid=${openid}', {
+    response = await postDio('/elepay/createPreThirdTrade?openid=$openid', {
       "payamt": count,
       "openid": openid,
       "idserial": username,
@@ -181,9 +181,13 @@ class ElectricityApi {
   }
 
   //完成充值
-  finishRecharge(String payorderno, String count, String payRoomName) async {
+  Future<void> finishRecharge(
+    String payorderno,
+    String count,
+    String payRoomName,
+  ) async {
     Response response;
-    response = await postDio('/elepay/consumeFromYktToEle?openid=${openid}', {
+    response = await postDio('/elepay/consumeFromYktToEle?openid=$openid', {
       "paytxamt": count,
       "payWay": "6",
       "openid": openid,

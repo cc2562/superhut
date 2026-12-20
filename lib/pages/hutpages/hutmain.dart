@@ -347,36 +347,34 @@ class _HutMainPageState extends State<HutMainPage> with WidgetsBindingObserver {
                 ),
 
                 // Services in this category
-                ...filteredServices
-                    .map(
-                      (service) => Padding(
-                        padding: EdgeInsets.only(bottom: 16),
-                        child: _buildServiceCard(
-                          serviceName: service.serviceName,
-                          serviceType: service.serviceType,
-                          onTap: () {
-                            if (service.serviceType == "1") {
-                              Get.to(
-                                Type1Webview(
-                                  serviceUrl: service.serviceUrl,
-                                  serviceName: service.serviceName,
-                                ),
-                              );
-                            } else if (service.serviceType == "2" ||
-                                service.serviceType == "4") {
-                              Get.to(
-                                Type2Webview(
-                                  serviceUrl: service.serviceUrl,
-                                  serviceName: service.serviceName,
-                                  tokenAccept: service.tokenAccept,
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                      ),
-                    )
-                    .toList(),
+                ...filteredServices.map(
+                  (service) => Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: _buildServiceCard(
+                      serviceName: service.serviceName,
+                      serviceType: service.serviceType,
+                      onTap: () {
+                        if (service.serviceType == "1") {
+                          Get.to(
+                            Type1Webview(
+                              serviceUrl: service.serviceUrl,
+                              serviceName: service.serviceName,
+                            ),
+                          );
+                        } else if (service.serviceType == "2" ||
+                            service.serviceType == "4") {
+                          Get.to(
+                            Type2Webview(
+                              serviceUrl: service.serviceUrl,
+                              serviceName: service.serviceName,
+                              tokenAccept: service.tokenAccept,
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
               ],
             );
           },

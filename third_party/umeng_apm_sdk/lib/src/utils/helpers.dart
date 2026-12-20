@@ -58,11 +58,11 @@ Map<dynamic, dynamic>? jsonParse(String jsonString) {
 }
 
 String getRandomStr({required int len}) {
-  final _random = Random();
-  const _availableChars =
+  final random = Random();
+  const availableChars =
       'AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz1234567890';
-  final randomString = List.generate(len,
-          (index) => _availableChars[_random.nextInt(_availableChars.length)])
+  final randomString = List.generate(
+          len, (index) => availableChars[random.nextInt(availableChars.length)])
       .join();
 
   return randomString;

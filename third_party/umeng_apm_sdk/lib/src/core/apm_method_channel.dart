@@ -6,7 +6,7 @@ import 'package:umeng_apm_sdk/src/core/apm_schedule_center.dart';
 Map store = {};
 
 class ApmMethodChannel extends ApmScheduleCenter {
-  static const MethodChannel _channel = const MethodChannel('umeng_apm_sdk');
+  static const MethodChannel _channel = MethodChannel('umeng_apm_sdk');
 
   static Future<Map<String, dynamic>?> getCloudConfig() async {
     try {

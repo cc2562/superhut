@@ -63,13 +63,11 @@ class PageFpsRecorder extends BaseRecorder {
     if (event is RouterEvent && enableTrackingPageFps()) {
       final Route? route = event.route;
       final Route? previousRoute = event.previousRoute;
-      final int? hashCode = route.hashCode;
+      final int hashCode = route.hashCode;
       final int? previousHashCode = previousRoute?.hashCode;
 
       if (event.eventType == RouterEventType.paused) {
-        if (route is Route &&
-            hashCode is int &&
-            apmPageFpsHelperMap[hashCode] is ApmFpsHelper) {
+        if (route is Route && apmPageFpsHelperMap[hashCode] is ApmFpsHelper) {
           _stopApmFpsHelper(hashCode);
         }
       }
@@ -79,8 +77,7 @@ class PageFpsRecorder extends BaseRecorder {
           event.eventType == RouterEventType.replace) {
         final isFirstPage = apmPageFpsHelperMap.isEmpty;
         // 初始化fps计算实例
-        if (!apmPageFpsHelperMap.containsKey(route.hashCode) &&
-            hashCode is int) {
+        if (!apmPageFpsHelperMap.containsKey(route.hashCode)) {
           _initPageCommonAndFpsHelper(hashCode, isFirstPage);
         }
         // 上一个页面fps计算实例停止
@@ -95,9 +92,7 @@ class PageFpsRecorder extends BaseRecorder {
       if (event.eventType == RouterEventType.pop ||
           event.eventType == RouterEventType.remove) {
         // 返回时 停止上一个页面计算实例
-        if (route is Route &&
-            hashCode is int &&
-            apmPageFpsHelperMap[hashCode] is ApmFpsHelper) {
+        if (route is Route && apmPageFpsHelperMap[hashCode] is ApmFpsHelper) {
           _stopApmFpsHelper(hashCode);
         }
       }

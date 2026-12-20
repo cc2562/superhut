@@ -4,6 +4,7 @@ import 'package:umeng_apm_sdk/src/store/global.dart';
 import 'package:umeng_apm_sdk/src/core/apm_pubsub_event_center.dart';
 
 abstract class ApmScheduleCenter extends Logger {
+  @override
   Map<String, dynamic> get getStore => GlobalStore.singleInstance.getStore;
 
   void setStoreProperty({required String name, dynamic value}) {

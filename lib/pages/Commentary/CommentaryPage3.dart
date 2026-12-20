@@ -13,7 +13,7 @@ class commentaryPage3 extends StatefulWidget {
   final String teacherId;
   final String noticeId;
 
-  commentaryPage3({
+  const commentaryPage3({
     super.key,
     required this.batchId,
     required this.courseId,
@@ -69,8 +69,8 @@ class _commentaryPage3State extends State<commentaryPage3> {
           ),
           onPressed: () async {
             //getUserSelect();
-            List _userSelect = await autoFinishCommentary();
-            toSubmitCommentary(_userSelect);
+            List userSelect = await autoFinishCommentary();
+            toSubmitCommentary(userSelect);
           },
           child: Text('一键完成'),
         ),
@@ -100,9 +100,7 @@ class _commentaryPage3State extends State<commentaryPage3> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 15,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -112,15 +110,15 @@ class _commentaryPage3State extends State<commentaryPage3> {
                 if (index == buttonIndex) {
                   return FilledButton(
                     onPressed: () {
-                      List _select = getUserSelect();
-                      if (_select.length < theOptionList.length) {
+                      List select = getUserSelect();
+                      if (select.length < theOptionList.length) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text('需要完成所有题目才可以提交~')),
                         );
                         return;
                       }
                       print("通过");
-                      toSubmitCommentary(_select);
+                      toSubmitCommentary(select);
                     },
                     child: Text('提交'),
                   );

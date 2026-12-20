@@ -182,10 +182,7 @@ void main() {
 
     test('解绑后选中项回退到首个，删空返回 null', () {
       final accounts = [accountB, accountA];
-      expect(
-        ElectricityHistoryStore.resolveSelectedId(accounts, 'A'),
-        'A',
-      );
+      expect(ElectricityHistoryStore.resolveSelectedId(accounts, 'A'), 'A');
       expect(
         ElectricityHistoryStore.resolveSelectedId(accounts, 'missing'),
         'B',

@@ -86,15 +86,15 @@ class ApmReportLog extends ApmScheduleCenter {
       {required List logs, ReportLogType logType = ReportLogType.pv}) {
     if (logs.isEmpty) return null;
     List sendLogs = [];
-    logs.forEach((element) {
+    for (var element in logs) {
       Map? obj = element!.get();
       dynamic commonInstance = obj![KEY_COMMON];
       dynamic logInstance = obj[KEY_LOG];
       String commonStr = commonInstance!.getSendTypeLog();
       String logStr = logInstance!.getSendTypeLog();
-      if (commonStr.isEmpty || logStr.isEmpty) return;
-      sendLogs.add('$commonStr' + '|\$|' + '$logStr');
-    });
+      if (commonStr.isEmpty || logStr.isEmpty) continue;
+      sendLogs.add('$commonStr|\$|$logStr');
+    }
     String? headerLog = _getHeaderLog();
     Map<String, dynamic>? baseInfo = _getBaseInfo();
     if (baseInfo == null || baseInfo.isEmpty) return null;
@@ -154,7 +154,7 @@ class ApmReportLog extends ApmScheduleCenter {
       final ApmCloudConfigManager apmCloudConfigManager =
           ApmCloudConfigManager.singleInstance;
 
-      if (queue is Queue && queue.length != 0) {
+      if (queue is Queue && queue.isNotEmpty) {
         await apmCloudConfigManager.initNativeStore();
 
         int diffVal =
@@ -184,7 +184,7 @@ class ApmReportLog extends ApmScheduleCenter {
         }
         final int mergeCount = _getLogMergeCount(reportLogType, diffVal);
         Iterable<dynamic> logs = queue.take(mergeCount);
-        if (logs.length == 0) return;
+        if (logs.isEmpty) return;
 
         if (reportLogType == ReportLogType.exception) {
           printLog('处理异常日志数${logs.length}');
@@ -220,12 +220,12 @@ class ApmReportLog extends ApmScheduleCenter {
           index++;
         }
 
-        if (logList.length > 0) {
-          logList.forEach((element) {
+        if (logList.isNotEmpty) {
+          for (var element in logList) {
             queue.removeWhere((el) {
               return element == el;
             });
-          });
+          }
         }
 
         _requestSendLog(

@@ -1223,10 +1223,7 @@ class _CourseTableViewState extends State<CourseTableView> {
                           ),
                           title: Text(it['xm']?.toString() ?? ''),
                           subtitle: Text(
-                            '学号: ' +
-                                (it['xh']?.toString() ?? '') +
-                                '  班级: ' +
-                                (it['bj']?.toString() ?? ''),
+                            '学号: ${it['xh']?.toString() ?? ''}  班级: ${it['bj']?.toString() ?? ''}',
                           ),
                           trailing: Text(it['xbmc']?.toString() ?? ''),
                         );

@@ -20,7 +20,7 @@ class PageFpsDataProcessor extends CommonDataProcessor {
   }
 
   void addPreProcessData(PreProcessData preProcessData) {
-    this.pushLogToQueue(
+    pushLogToQueue(
       reportType: ReportLogType.page_fps,
       reportQueueType: ReportQueueType.pre,
       log: preProcessData,

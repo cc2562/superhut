@@ -12,7 +12,7 @@ class ExceptionTrace extends ApmScheduleCenter {
   static FlutterExceptionHandler? handler;
 
   // 自定义属性字符串最大长度限制
-  static int _extraStrLenLimit = 256;
+  static final int _extraStrLenLimit = 256;
 
   ExceptionTrace();
 
@@ -50,7 +50,7 @@ class ExceptionTrace extends ApmScheduleCenter {
     FlutterError.onError = handler;
   }
 
-  static handleApmSdkException(dynamic exception, [dynamic stack]) {
+  static void handleApmSdkException(dynamic exception, [dynamic stack]) {
     final ExceptionTrace exceptionTrace = ExceptionTrace();
     exceptionTrace.errorLog('==========APM SDK 异常============');
     exceptionTrace.errorLog(exception);

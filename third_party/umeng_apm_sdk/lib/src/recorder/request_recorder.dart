@@ -59,7 +59,7 @@ class HttpClientRequestWithChecker implements HttpClientRequest {
     }).catchError((dynamic error, dynamic stackTrace) {
       throw ApmFlutterError(error, stackTrace);
     }, test: (error) {
-      nativeTryCatch(handler: () async{
+      nativeTryCatch(handler: () async {
         _stopwatch.stop();
         String message;
         if (error is HttpException) {
@@ -85,17 +85,17 @@ class HttpClientRequestWithChecker implements HttpClientRequest {
         }
         //非APM请求记录
         Map<String, dynamic>? nativeInfo =
-        await ApmMethodChannel.getNativeParams();
+            await ApmMethodChannel.getNativeParams();
         ApiDataProcessor apiDataProcessor = ApiDataProcessor(nativeInfo);
-        final apiData = ApiData(_realRequest.uri.toString(),
+        final apiData = ApiData(
+            _realRequest.uri.toString(),
             _realRequest.method,
             -1,
             _stopwatch.elapsedMilliseconds,
             _realRequest.headers.contentLength + _realRequest.contentLength,
             -1,
             3,
-          message
-        );
+            message);
         apiDataProcessor.push(apiData: apiData);
         ApmPubsubEventCenter().dispatchEvent(ACTIONS.SEND_API_LOG, null);
       });
@@ -149,7 +149,7 @@ class HttpClientRequestWithChecker implements HttpClientRequest {
   }
 
   void _checkResponse(HttpClientRequest request, HttpClientResponse response) {
-    nativeTryCatch(handler: () async{
+    nativeTryCatch(handler: () async {
       String message = 'status ${response.statusCode}';
       message = '$message: ${response.reasonPhrase}';
       _stopwatch.stop();
@@ -172,7 +172,7 @@ class HttpClientRequestWithChecker implements HttpClientRequest {
       }
       //非APM请求记录
       Map<String, dynamic>? nativeInfo =
-      await ApmMethodChannel.getNativeParams();
+          await ApmMethodChannel.getNativeParams();
       ApiDataProcessor apiDataProcessor = ApiDataProcessor(nativeInfo);
       //判断数据类型
       int type;
@@ -181,15 +181,15 @@ class HttpClientRequestWithChecker implements HttpClientRequest {
       } else {
         type = 2;
       }
-      final apiData = ApiData(request.uri.toString(),
+      final apiData = ApiData(
+          request.uri.toString(),
           request.method,
           response.statusCode,
           _stopwatch.elapsedMilliseconds,
           request.headers.contentLength + request.contentLength,
           response.headers.contentLength + response.contentLength,
           type,
-          message
-      );
+          message);
       apiDataProcessor.push(apiData: apiData);
       ApmPubsubEventCenter().dispatchEvent(ACTIONS.SEND_API_LOG, null);
     });
@@ -240,7 +240,7 @@ class HttpClientWithChecker implements HttpClient {
   HttpClientWithChecker(this._realClient);
 
   @override
-  void set connectionFactory(
+  set connectionFactory(
       Future<ConnectionTask<Socket>> Function(
               Uri url, String? proxyHost, int? proxyPort)?
           f) {
@@ -249,7 +249,7 @@ class HttpClientWithChecker implements HttpClient {
   }
 
   @override
-  void set keyLog(Function(String line)? callback) {
+  set keyLog(Function(String line)? callback) {
     // TODO: add impl here
     assert(false);
   }
@@ -398,15 +398,15 @@ class HttpClientWithChecker implements HttpClient {
       _addCheck(_realClient.openUrl(method, url), method, url);
 
   Future<HttpClientRequest> _addCheck(
-      Future<HttpClientRequest> _request, String method, Uri url) {
+      Future<HttpClientRequest> request, String method, Uri url) {
     final Stopwatch stopwatch = Stopwatch()..start();
-    return _request
+    return request
         .then((HttpClientRequest request) =>
             HttpClientRequestWithChecker(request, stopwatch))
-        .catchError((dynamic error, dynamic stackTrace){
+        .catchError((dynamic error, dynamic stackTrace) {
       throw ApmFlutterError(error, stackTrace);
     }, test: (error) {
-      nativeTryCatch(handler: () async{
+      nativeTryCatch(handler: () async {
         stopwatch.stop();
         String message = error.toString();
         if (error is SocketException) {
@@ -430,16 +430,10 @@ class HttpClientWithChecker implements HttpClient {
         }
         //非APM请求记录
         Map<String, dynamic>? nativeInfo =
-        await ApmMethodChannel.getNativeParams();
+            await ApmMethodChannel.getNativeParams();
         ApiDataProcessor apiDataProcessor = ApiDataProcessor(nativeInfo);
-        final apiData = ApiData(url.toString(),
-            method,
-            -1,
-            stopwatch.elapsedMilliseconds,
-            -1,
-            -1,
-            3,
-            message);
+        final apiData = ApiData(url.toString(), method, -1,
+            stopwatch.elapsedMilliseconds, -1, -1, 3, message);
         apiDataProcessor.push(apiData: apiData);
         ApmPubsubEventCenter().dispatchEvent(ACTIONS.SEND_API_LOG, null);
       });

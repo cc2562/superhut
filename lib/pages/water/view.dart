@@ -333,10 +333,10 @@ class _FunctionHotWaterPageState extends State<FunctionHotWaterPage> {
                   BoxShadow(
                     color:
                         isDisabled
-                            ? Colors.grey.withOpacity(0.4)
+                            ? Colors.grey.withValues(alpha: 0.4)
                             : logic.state.waterStatus.value
-                            ? Colors.red.withOpacity(0.6)
-                            : Colors.orange.withOpacity(0.4),
+                            ? Colors.red.withValues(alpha: 0.6)
+                            : Colors.orange.withValues(alpha: 0.4),
                     blurRadius: 15,
                     spreadRadius: 5,
                   ),
@@ -771,8 +771,9 @@ class _FunctionHotWaterPageState extends State<FunctionHotWaterPage> {
                                                       await logic.deleteDevice(
                                                         deviceCode,
                                                       );
-                                                      if (!context.mounted)
+                                                      if (!context.mounted) {
                                                         return;
+                                                      }
                                                       Navigator.pop(context);
                                                       _showDeviceSelectionDialog(
                                                         context,
@@ -979,10 +980,10 @@ class BubbleAnimation extends StatefulWidget {
   final Color color;
 
   const BubbleAnimation({
-    Key? key,
+    super.key,
     required this.isActive,
     this.color = Colors.blue,
-  }) : super(key: key);
+  });
 
   @override
   State<BubbleAnimation> createState() => _BubbleAnimationState();
@@ -1072,13 +1073,13 @@ class Bubble extends StatefulWidget {
   final ValueNotifier<bool> isCompleted = ValueNotifier<bool>(false);
 
   Bubble({
-    Key? key,
+    super.key,
     required this.color,
     required this.size,
     required this.position,
     required this.destination,
     required this.duration,
-  }) : super(key: key);
+  });
 
   @override
   State<Bubble> createState() => _BubbleState();
@@ -1133,9 +1134,9 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
               height: widget.size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: widget.color.withOpacity(0.4),
+                color: widget.color.withValues(alpha: 0.4),
                 border: Border.all(
-                  color: widget.color.withOpacity(0.6),
+                  color: widget.color.withValues(alpha: 0.6),
                   width: 1.0,
                 ),
               ),

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
+import 'package:encrypt/encrypt.dart' as enc;
 import 'package:flutter/foundation.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart';
@@ -81,6 +82,77 @@ class RequestManager {
       onReceiveProgress: onReceiveProgress,
     );
   }
+}
+
+String? extractHutPublicKeyPem(dynamic data) {
+  String? candidate;
+  if (data is String) {
+    final trimmed = data.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('{')) {
+      try {
+        final decoded = jsonDecode(trimmed);
+        if (decoded is Map) {
+          return extractHutPublicKeyPem(decoded);
+        }
+      } catch (_) {
+        // 不是合法 JSON，按普通文本继续处理。
+      }
+    }
+    if (trimmed.contains('BEGIN PUBLIC KEY') ||
+        trimmed.contains('BEGIN RSA PUBLIC KEY')) {
+      return trimmed;
+    }
+    candidate = trimmed;
+  } else if (data is Map) {
+    final map = Map<dynamic, dynamic>.from(data);
+    final inner = map['data'] ?? map['publicKey'] ?? map['key'];
+    if (inner is Map) {
+      return extractHutPublicKeyPem(inner);
+    }
+    if (inner is String && inner.trim().isNotEmpty) {
+      return extractHutPublicKeyPem(inner);
+    }
+  }
+
+  if (candidate == null || candidate.isEmpty) return null;
+  if (candidate.contains('BEGIN PUBLIC KEY') ||
+      candidate.contains('BEGIN RSA PUBLIC KEY')) {
+    return candidate;
+  }
+  return '-----BEGIN PUBLIC KEY-----\n$candidate\n-----END PUBLIC KEY-----';
+}
+
+/// 使用 `mycas.hut.edu.cn/token/jwt/publicKey` 下发的 RSA 公钥对明文做
+/// PKCS#1 v1.5 加密，并加上 `__RSA__` 前缀（对应 `passwordLogin` 要求）。
+String encryptHutRsaCredential(String pem, String plain) {
+  final normalizedPem = extractHutPublicKeyPem(pem) ?? pem;
+  final parsedKey = enc.RSAKeyParser().parse(normalizedPem);
+  final encrypter = enc.Encrypter(
+    enc.RSA(
+      publicKey: parsedKey as dynamic,
+      encoding: enc.RSAEncoding.PKCS1,
+    ),
+  );
+  final encrypted = encrypter.encryptBytes(utf8.encode(plain));
+  return '__RSA__${encrypted.base64}';
+}
+
+String buildHutPasswordLoginPath({
+  required String encryptedUsername,
+  required String encryptedPassword,
+  required String deviceId,
+  required String clientId,
+}) {
+  return '/token/password/passwordLogin?'
+      'username=${Uri.encodeQueryComponent(encryptedUsername)}'
+      '&password=${Uri.encodeQueryComponent(encryptedPassword)}'
+      '&appId=com.supwisdom.hut'
+      '&geo'
+      '&deviceId=${Uri.encodeQueryComponent(deviceId)}'
+      '&osType=android'
+      '&clientId=${Uri.encodeQueryComponent(clientId)}'
+      '&mfaState';
 }
 
 /// Result of a pure HUT SMS auth path/response helper (no storage side effects).
@@ -731,16 +803,13 @@ class HutUserApi {
     required String username,
     required String password,
   }) async {
-    String passwordBase = Uri.encodeComponent(password);
-    String deviceId = generateDeviceIdAlphabet();
-    String clientId = generateUuidV4();
-    print("开始登录");
-    String loginUrl =
-        "/token/password/passwordLogin?username=$username&password=$passwordBase&appId=com.supwisdom.hut&geo&deviceId=$deviceId&osType=android&clientId=$clientId&mfaState";
+    final String deviceId = generateDeviceIdAlphabet();
+    final String clientId = generateUuidV4();
+    debugPrint('开始登录');
     final dio = Dio();
     dio.options.baseUrl = 'https://mycas.hut.edu.cn';
-    dio.options.connectTimeout = Duration(seconds: 5);
-    dio.options.receiveTimeout = Duration(seconds: 3);
+    dio.options.connectTimeout = const Duration(seconds: 5);
+    dio.options.receiveTimeout = const Duration(seconds: 5);
     dio.options.headers = {
       'User-Agent': 'SWSuperApp/1.1.3(XiaomidadaXiaomi15)',
       'Accept': '*/*',
@@ -748,19 +817,43 @@ class HutUserApi {
     };
     Response response;
     try {
+      final keyResponse = await dio.get('/token/jwt/publicKey');
+      final pem = extractHutPublicKeyPem(keyResponse.data);
+      if (pem == null || pem.isEmpty) {
+        return false;
+      }
+      final encryptedUsername = encryptHutRsaCredential(pem, username);
+      final encryptedPassword = encryptHutRsaCredential(pem, password);
+      final loginUrl = buildHutPasswordLoginPath(
+        encryptedUsername: encryptedUsername,
+        encryptedPassword: encryptedPassword,
+        deviceId: deviceId,
+        clientId: clientId,
+      );
       response = await dio.post(loginUrl, data: {});
+    } on DioException {
+      return false;
     } on Error {
+      return false;
+    } catch (_) {
       return false;
     }
 
-    Map data = response.data;
-    if (data.keys.first != 'code') {
-      //登录失败
+    final rawData = response.data;
+    final data = rawData is String ? jsonDecode(rawData) : rawData;
+    if (data is! Map || !_isHutSuccessCode(data['code'])) {
+      // 登录失败
       return false;
     }
-    Map tokenData = data['data'];
-    String idToken = tokenData['idToken'];
-    String refreshToken = tokenData['refreshToken'];
+    final tokenData = data['data'];
+    if (tokenData is! Map) {
+      return false;
+    }
+    final String idToken = tokenData['idToken']?.toString() ?? '';
+    final String refreshToken = tokenData['refreshToken']?.toString() ?? '';
+    if (idToken.isEmpty) {
+      return false;
+    }
     // 设置Token（凭据写系统安全存储，认证数据不打印）
     final prefs = await SharedPreferences.getInstance();
     final store = CredentialStore.instance;
@@ -1340,15 +1433,15 @@ class HutUserApi {
     }
 
     // Password sessions: re-run password login with stored credentials.
-    String _userName = hutUsername;
-    String _orgPassword = await store.readOrEmpty('hutPassword');
-    if (_userName.isEmpty || _orgPassword.isEmpty) {
+    String userName = hutUsername;
+    String orgPassword = await store.readOrEmpty('hutPassword');
+    if (userName.isEmpty || orgPassword.isEmpty) {
       await _clearAuthenticationState(prefs);
       return false;
     }
     final refreshed = await userLogin(
-      username: _userName,
-      password: _orgPassword,
+      username: userName,
+      password: orgPassword,
     );
     if (!refreshed) {
       await _clearAuthenticationState(prefs);

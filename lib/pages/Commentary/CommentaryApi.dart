@@ -36,7 +36,7 @@ Future<List> getCommentaryList(
   await configureDioFromStorage();
   Response response;
   response = await postDioWithCookie(
-    '/njwhd/student/teachingEvaluation?pj01id=${pj01id}&batchId=${batchId}&pj05id=${pj05id}&issubmit=all',
+    '/njwhd/student/teachingEvaluation?pj01id=$pj01id&batchId=$batchId&pj05id=$pj05id&issubmit=all',
     {},
   );
   Map data = response.data;
@@ -56,7 +56,7 @@ Future<List> getCommentaryQuestion(
   await configureDioFromStorage();
   Response response;
   response = await postDioWithCookie(
-    '/njwhd/student/evaluationIndex?batchId=${batchId}&evaluationCategoriesId=${evaluationCategoriesId}&courseId=${courseId}&teacherId=${teacherId}&noticeId=${noticeId}&schoolClassificationId=""',
+    '/njwhd/student/evaluationIndex?batchId=$batchId&evaluationCategoriesId=$evaluationCategoriesId&courseId=$courseId&teacherId=$teacherId&noticeId=$noticeId&schoolClassificationId=""',
     {},
   );
   Map data = response.data;

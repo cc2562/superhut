@@ -76,8 +76,9 @@ class UsageChartCard extends StatelessWidget {
 
   LineChartData _buildData(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final values =
-        records.map((record) => metric.valueOf(record)).toList(growable: false);
+    final values = records
+        .map((record) => metric.valueOf(record))
+        .toList(growable: false);
     final maxValue = values.reduce(math.max);
     final minValue = values.reduce(math.min);
 
@@ -86,7 +87,8 @@ class UsageChartCard extends StatelessWidget {
     if (metric == UsageMetric.balance) {
       // 余额全程贴着某个值波动时，从 0 起画会把曲线压成一条直线。
       final span = (maxValue - minValue).abs();
-      final pad = span < 0.5 ? math.max(maxValue.abs() * 0.05, 1.0) : span * 0.18;
+      final pad =
+          span < 0.5 ? math.max(maxValue.abs() * 0.05, 1.0) : span * 0.18;
       minY = minValue - pad;
       maxY = maxValue + pad;
     } else {
@@ -124,9 +126,7 @@ class UsageChartCard extends StatelessWidget {
       ),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
-        topTitles: const AxisTitles(
-          sideTitles: SideTitles(showTitles: false),
-        ),
+        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         rightTitles: const AxisTitles(
           sideTitles: SideTitles(showTitles: false),
         ),
@@ -236,8 +236,7 @@ class UsageChartCard extends StatelessWidget {
             values.length,
             (index) => FlSpot(index.toDouble(), values[index]),
           ),
-          showingIndicators:
-              highlightIndex >= 0 ? [highlightIndex] : const [],
+          showingIndicators: highlightIndex >= 0 ? [highlightIndex] : const [],
           isCurved: true,
           curveSmoothness: 0.18,
           preventCurveOverShooting: true,
@@ -305,8 +304,7 @@ class _MetricTabs extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color:
-                      item == metric ? scheme.surface : Colors.transparent,
+                  color: item == metric ? scheme.surface : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(

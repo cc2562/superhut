@@ -40,11 +40,11 @@ class ApmPubsubEventCenter {
   }
 
   void dispatchMultiEvent(List<Map<String, dynamic>> multiEventList) {
-    multiEventList.forEach((Map opt) {
+    for (var opt in multiEventList) {
       final ACTIONS type = opt[KEY_TYPE];
       final dynamic data = opt[KEY_DATA];
       dispatchEvent(type, data);
-    });
+    }
   }
 
   Map<String, dynamic> getHandlers() {

@@ -14,9 +14,7 @@ typedef FpsCallback = void Function(double fps, double dropCount);
 
 class Fps {
   static Fps get instance {
-    if (_instance == null) {
-      _instance = Fps._();
-    }
+    _instance ??= Fps._();
     return _instance!;
   }
 
@@ -25,29 +23,29 @@ class Fps {
   static const _maxFrames = 120;
   final lastFrames = ListQueue<FrameTiming>(_maxFrames);
   TimingsCallback? _timingsCallback;
-  List<FpsCallback> _callBackList = [];
+  final List<FpsCallback> _callBackList = [];
 
   Fps._() {
     _timingsCallback = (List<FrameTiming> timings) {
       //异步计算fps
       _computeFps(timings);
     };
-    SchedulerBinding.instance!.addTimingsCallback(_timingsCallback!);
+    SchedulerBinding.instance.addTimingsCallback(_timingsCallback!);
   }
 
-  registerCallBack(FpsCallback back) {
+  void registerCallBack(FpsCallback back) {
     _callBackList.add(back);
   }
 
-  unregisterCallBack(FpsCallback back) {
+  void unregisterCallBack(FpsCallback back) {
     _callBackList.remove(back);
   }
 
-  cancel() {
+  void cancel() {
     if (_timingsCallback == null) {
       return;
     }
-    SchedulerBinding.instance!.removeTimingsCallback(_timingsCallback!);
+    SchedulerBinding.instance.removeTimingsCallback(_timingsCallback!);
   }
 
   double? _fpsHz;
@@ -65,14 +63,10 @@ class Fps {
 
     var lastFramesSet = <FrameTiming>[];
 
-    if (_fpsHz == null) {
-      _fpsHz = await FpsPlugin.getRefreshRate;
-    }
+    _fpsHz ??= await FpsPlugin.getRefreshRate;
 
-    if (_frameInterval == null) {
-      _frameInterval =
-          Duration(microseconds: Duration.microsecondsPerSecond ~/ _fpsHz!);
-    }
+    _frameInterval ??=
+        Duration(microseconds: Duration.microsecondsPerSecond ~/ _fpsHz!);
 
     for (FrameTiming timing in lastFrames) {
       if (lastFramesSet.isEmpty) {
@@ -105,8 +99,8 @@ class Fps {
     double fps = drawFramesCount * _fpsHz! / costCount;
 
     lastFrames.clear();
-    _callBackList.forEach((callBack) {
+    for (var callBack in _callBackList) {
       callBack(fps, droppedCount!.toDouble());
-    });
+    }
   }
 }

@@ -42,9 +42,7 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
       final int count = await _controller.estimateEventCount();
       if (!mounted) return;
       final String scopeText =
-          _controller.syncExams
-              ? '整个学期的课程 + 自定义日程 + 考试安排'
-              : '整个学期的课程 + 自定义日程';
+          _controller.syncExams ? '整个学期的课程 + 自定义日程 + 考试安排' : '整个学期的课程 + 自定义日程';
       final bool? confirmed = await showGlassDialog<bool>(
         context: context,
         title: const Text('开启日历同步'),
@@ -156,9 +154,9 @@ class _CalendarSyncPageState extends State<CalendarSyncPage> {
     if (!mounted) return;
     // 清理不完整时不要报「已清除」：失败的记录仍留在簿记里等下一轮重试。
     final String error = _controller.lastError.value;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error.isEmpty ? '已清除同步事件' : error)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(error.isEmpty ? '已清除同步事件' : error)));
   }
 
   @override

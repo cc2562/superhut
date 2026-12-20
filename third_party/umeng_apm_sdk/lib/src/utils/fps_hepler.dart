@@ -22,10 +22,10 @@ class ApmFpsHelper {
   Timer? _timer;
 
   // 页面访问下最大采集时间周期 默认30s
-  int _maxTrackingTimerPeriodic = 30;
+  final int _maxTrackingTimerPeriodic = 30;
 
   // 采集帧总数
-  int _recordFrameCount = 50;
+  final int _recordFrameCount = 50;
 
   // ui绘制计数器
   int uiPaintCount = 0;
@@ -33,7 +33,7 @@ class ApmFpsHelper {
   // 最近一次记录ui绘制总数
   int _lastRecordUiPaintCount = 0;
 
-  List<String> _recordFps = [];
+  final List<String> _recordFps = [];
 
   /// 平均计算初始化帧率
   double _computeInitFpsAvg = 0;
@@ -53,7 +53,7 @@ class ApmFpsHelper {
 
   // 启动定时器
   void _startTimer() {
-    const oneSec = const Duration(seconds: 1);
+    const oneSec = Duration(seconds: 1);
     _timer = Timer.periodic(
       oneSec,
       (Timer timer) {
@@ -137,7 +137,7 @@ class ApmFpsHelper {
   }
 
   // 注册fps定时函数
-  _registerFpsTimings() {
+  void _registerFpsTimings() {
     Fps.instance.registerCallBack(_registerCallBack);
   }
 
@@ -154,7 +154,7 @@ class ApmFpsHelper {
   // 停止帧率追踪
   void stop() {
     if (!_tracing) {
-      return null;
+      return;
     }
     _tracing = false;
     _inited = false;
